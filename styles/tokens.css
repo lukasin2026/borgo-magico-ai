@@ -1,0 +1,115 @@
+:root {
+  /* Storybook Parchment & Cocoa Palette */
+  --bg-parchment: #FDF8F0;
+  --bg-warm-tint: #F6EDE0;
+  --bg-card: #FFFDF9;
+  --bg-soft-field: #F9F3E8;
+  --border-sand: #E8DCCB;
+  --border-strong: #D5C3AA;
+
+  --ink-cocoa: #3A2E2A;
+  --ink-muted: #73625A;
+  --ink-subtle: #9A887E;
+
+  /* Workshop & Brand Accents */
+  --sage: #5A9E6F;
+  --sage-dark: #407B53;
+  --sage-soft: #E8F5EC;
+
+  --honey: #F2B84B;
+  --honey-dark: #C88C22;
+  --honey-soft: #FEF5E1;
+
+  --coral: #E6745E;
+  --coral-dark: #BC4E39;
+  --coral-soft: #FCECE8;
+
+  --sky: #56A0D3;
+  --sky-dark: #3879A8;
+  --sky-soft: #EAF4FB;
+
+  --lavender: #8B7CC8;
+  --lavender-dark: #6354A2;
+  --lavender-soft: #F1EEFA;
+
+  /* Scratch Block Category Colors */
+  --block-loop: #F2A93B;
+  --block-loop-edge: #C98219;
+  --block-math: #56A0D3;
+  --block-math-edge: #3576A5;
+  --block-logic: #5A9E6F;
+  --block-logic-edge: #3C784E;
+  --block-geo: #8B7CC8;
+  --block-geo-edge: #6253A3;
+  --block-ai: #E6745E;
+  --block-ai-edge: #B84C37;
+
+  /* Typography */
+  --font-display: 'Fredoka', 'Nunito', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+  --font-body: 'Nunito', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+
+  /* Radii & Depth */
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 8px 24px rgba(58, 46, 42, 0.08), 0 2px 6px rgba(58, 46, 42, 0.05);
+  --shadow-float: 0 14px 34px rgba(58, 46, 42, 0.14);
+  --shadow-btn: 0 4px 0 rgba(58, 46, 42, 0.16);
+
+  /* Touch Ergonomics */
+  --touch-min: 48px;
+  --hud-height: 70px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg-parchment);
+  color: var(--ink-cocoa);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  margin: 0;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}

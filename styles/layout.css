@@ -1,0 +1,221 @@
+.app-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 12% 10%, rgba(242, 184, 75, 0.12), transparent 36%),
+              radial-gradient(circle at 88% 16%, rgba(90, 158, 111, 0.10), transparent 42%),
+              var(--bg-parchment);
+}
+
+.boot-splash {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--ink-muted);
+}
+
+.boot-spinner {
+  font-size: 2.5rem;
+  animation: floatGentle 1.6s ease-in-out infinite;
+}
+
+/* Top Persistent HUD */
+.top-hud {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(255, 253, 249, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 2px solid var(--border-sand);
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.main-container {
+  flex: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 18px 18px 36px;
+}
+
+/* Onboarding Layout */
+.onboarding-wrap {
+  max-width: 840px;
+  margin: 8px auto;
+  background: var(--bg-card);
+  border: 2px solid var(--border-sand);
+  border-radius: var(--radius-xl);
+  padding: 20px 24px;
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.pet-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+/* Town Map Layout */
+.town-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+.daily-course-banner {
+  background: linear-gradient(135deg, #FFF8EA 0%, #FDF2DF 100%);
+  border: 2px solid #ECC987;
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-card);
+}
+
+.daily-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.map-stage-card {
+  position: relative;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 3px solid var(--border-sand);
+  box-shadow: var(--shadow-card);
+  background: #EFE7D6;
+}
+
+.map-canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.map-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.workshop-cards-fallback {
+  display: none;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  padding: 14px;
+  background: var(--bg-card);
+}
+
+.town-dock {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 4px;
+}
+
+/* Workshop Split View */
+.workshop-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.workshop-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--bg-card);
+  border: 2px solid var(--border-sand);
+  border-radius: var(--radius-lg);
+  padding: 12px 18px;
+  box-shadow: var(--shadow-card);
+}
+
+.workshop-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.stage-panel, .editor-panel {
+  background: var(--bg-card);
+  border: 2px solid var(--border-sand);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: var(--shadow-card);
+}
+
+/* Subviews (AI Brain, Shop, Curiosity, Parent Corner) */
+.subview-card {
+  background: var(--bg-card);
+  border: 2px solid var(--border-sand);
+  border-radius: var(--radius-xl);
+  padding: 22px;
+  box-shadow: var(--shadow-card);
+}
+
+.cards-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+
+.cards-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+/* Responsive Breakpoints (iPad Portrait & Mobile) */
+@media (max-width: 960px) {
+  .workshop-split {
+    grid-template-columns: 1fr;
+  }
+  .daily-steps-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .top-hud {
+    padding: 8px 12px;
+  }
+  .main-container {
+    padding: 12px 12px 28px;
+  }
+  .pet-choice-grid {
+    grid-template-columns: 1fr;
+  }
+  .town-dock {
+    grid-template-columns: 1fr;
+  }
+  .map-pin-layer {
+    display: none;
+  }
+  .workshop-cards-fallback {
+    display: grid;
+  }
+}
