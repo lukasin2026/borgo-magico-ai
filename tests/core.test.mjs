@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { DICT } from '../src/i18n.js';
-import { createDatabaseClient } from '../src/db.js';
+import { createDatabaseClient, createDefaultProfile } from '../src/db.js';
+import { getBgmTracks, setAudioSettings, isBgmPlaying } from '../src/audio.js';
 import {
   SKILL_ATOM_DEFS,
   updateSkillAtomSM2,
@@ -287,3 +288,18 @@ test('Curiosity Lab ML classifier exhibits color bias on narrow samples and hits
   );
   assert.equal(probRes.passed, true);
 });
+
+test('Background music exposes cozy tracks, profile defaults, and safe audio setting updates', () => {
+  const tracks = getBgmTracks();
+  assert.equal(tracks.length, 2);
+  assert.deepEqual(tracks.map((t) => t.id), ['village', 'starlight']);
+
+  const prof = createDefaultProfile();
+  assert.equal(prof.musicOn, true);
+  assert.equal(prof.musicVolume, 0.55);
+  assert.equal(prof.musicTrack, 'village');
+
+  setAudioSettings({ musicOn: false, musicVolume: 0.4, musicTrack: 'starlight' });
+  assert.equal(isBgmPlaying(), false);
+});
+

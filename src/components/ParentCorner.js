@@ -464,6 +464,8 @@ export function renderParentCorner(rootEl) {
     });
   } else if (activeTab === 'cloud') {
     const breakMins = s.profile.parentSettings?.breakMinutes ?? 18;
+    const curTrack = s.profile.musicTrack || 'village';
+    const curVol = Math.round((s.profile.musicVolume ?? 0.55) * 100);
     bodyEl.innerHTML = `
       <div class="cards-grid-2">
         <div class="stage-canvas-box">
@@ -494,7 +496,7 @@ export function renderParentCorner(rootEl) {
           <input id="set-nick" class="storybook-input storybook-input-left" value="${escapeHtml(s.profile.nickname || '')}" style="margin-bottom:12px;" />
 
           <label style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:6px;">${escapeHtml(t('breakSettingLabel'))}</label>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             ${[15, 20, 30, 0]
               .map(
                 (m) => `
@@ -504,6 +506,21 @@ export function renderParentCorner(rootEl) {
             `
               )
               .join('')}
+          </div>
+
+          <label style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:6px;">🎼 ${escapeHtml(t('musicSettingLabel'))}</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <button type="button" class="btn btn-sm ${curTrack === 'village' ? 'btn-honey' : 'btn-soft'}" data-bgm-track="village">
+              ${escapeHtml(t('trackVillage'))}
+            </button>
+            <button type="button" class="btn btn-sm ${curTrack === 'starlight' ? 'btn-honey' : 'btn-soft'}" data-bgm-track="starlight">
+              ${escapeHtml(t('trackStarlight'))}
+            </button>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+            <span style="font-size:0.84rem;font-weight:700;">${escapeHtml(t('musicVolumeLabel'))}:</span>
+            <input type="range" id="bgm-vol-slider" min="0" max="100" value="${curVol}" style="flex:1;accent-color:var(--honey-dark);" />
+            <span id="bgm-vol-val" style="font-size:0.84rem;font-weight:800;min-width:38px;">${curVol}%</span>
           </div>
 
           <button type="button" class="btn btn-coral btn-sm" id="reset-all-btn">⚠️ ${escapeHtml(t('resetAllBtn'))}</button>
@@ -568,6 +585,24 @@ export function renderParentCorner(rootEl) {
         rootEl.innerHTML = '';
         renderParentCorner(rootEl);
       });
+    });
+
+    bodyEl.querySelectorAll('[data-bgm-track]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        playSfx('pop');
+        await updateParentSettings({ musicTrack: b.getAttribute('data-bgm-track') });
+        rootEl.innerHTML = '';
+        renderParentCorner(rootEl);
+      });
+    });
+
+    const volSlider = bodyEl.querySelector('#bgm-vol-slider');
+    const volVal = bodyEl.querySelector('#bgm-vol-val');
+    volSlider.addEventListener('input', (e) => {
+      volVal.textContent = `${e.target.value}%`;
+    });
+    volSlider.addEventListener('change', async (e) => {
+      await updateParentSettings({ musicVolume: Number(e.target.value) / 100 });
     });
 
     bodyEl.querySelector('#reset-all-btn').addEventListener('click', async () => {

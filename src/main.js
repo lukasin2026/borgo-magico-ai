@@ -6,12 +6,13 @@ import {
   completeOnboarding,
   changeLanguageMode,
   toggleSound,
+  toggleMusic,
   toggleTts,
   getPetName,
   getPetImage
 } from './state.js';
 import { t, getLang, escapeHtml } from './i18n.js';
-import { playSfx } from './audio.js';
+import { playSfx, initBgmUnlockHook } from './audio.js';
 import { renderTownMap } from './components/TownMap.js';
 import { renderAIBrainView } from './components/AIBrainView.js';
 import { renderTownShopView } from './components/TownShopView.js';
@@ -26,6 +27,7 @@ function renderHud(s) {
   const petName = getPetName();
   const petImg = getPetImage();
   const showHome = s.activeView !== 'map' && s.activeView !== 'onboarding';
+  const musicOn = s.profile.musicOn !== false;
 
   const hud = document.createElement('header');
   hud.className = 'top-hud';
@@ -58,10 +60,13 @@ function renderHud(s) {
         <button type="button" class="lang-btn ${mode === 'zh' ? 'active' : ''}" data-lang-mode="zh">中文</button>
       </div>
 
-      <button type="button" class="btn btn-soft btn-sm btn-icon" id="hud-sound-btn" title="${escapeHtml(s.profile.soundOn ? t('soundOn') : t('soundOff'))}">
-        ${s.profile.soundOn ? '🎵' : '🔇'}
+      <button type="button" class="btn ${musicOn ? 'btn-honey' : 'btn-soft'} btn-sm btn-icon" id="hud-music-btn" title="${escapeHtml(musicOn ? t('musicOn') : t('musicOff'))}" aria-label="${escapeHtml(musicOn ? t('musicOn') : t('musicOff'))}">
+        ${musicOn ? '🎼' : '🔇'}
       </button>
-      <button type="button" class="btn btn-soft btn-sm btn-icon" id="hud-tts-btn" title="${escapeHtml(s.profile.ttsOn ? t('ttsOn') : t('ttsOff'))}">
+      <button type="button" class="btn btn-soft btn-sm btn-icon" id="hud-sound-btn" title="${escapeHtml(s.profile.soundOn ? t('soundOn') : t('soundOff'))}" aria-label="${escapeHtml(s.profile.soundOn ? t('soundOn') : t('soundOff'))}">
+        ${s.profile.soundOn ? '🔔' : '🔕'}
+      </button>
+      <button type="button" class="btn btn-soft btn-sm btn-icon" id="hud-tts-btn" title="${escapeHtml(s.profile.ttsOn ? t('ttsOn') : t('ttsOff'))}" aria-label="${escapeHtml(s.profile.ttsOn ? t('ttsOn') : t('ttsOff'))}">
         ${s.profile.ttsOn ? '🗣️' : '🤫'}
       </button>
       ${
@@ -90,6 +95,11 @@ function renderHud(s) {
       notifyWorkshopLanguageChange(m);
       await changeLanguageMode(m);
     });
+  });
+
+  hud.querySelector('#hud-music-btn').addEventListener('click', async () => {
+    await toggleMusic();
+    playSfx('pop');
   });
 
   hud.querySelector('#hud-sound-btn').addEventListener('click', async () => {
@@ -235,6 +245,7 @@ function startEyeRestTimer() {
 }
 
 subscribe(renderApp);
+initBgmUnlockHook();
 loadAppState(BUILTIN_MISSION_CATALOG).then(() => {
   startEyeRestTimer();
 });

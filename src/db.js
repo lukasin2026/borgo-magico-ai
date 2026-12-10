@@ -23,6 +23,9 @@ export function createDefaultProfile() {
     lang: 'it',
     soundOn: true,
     ttsOn: true,
+    musicOn: true,
+    musicVolume: 0.55,
+    musicTrack: 'village',
     economy: {
       acorns: 30,
       totalStars: 0,

@@ -11,6 +11,8 @@ export const DICT = {
     acornsLabel: 'Ghiande Stella',
     soundOn: 'Audio ON',
     soundOff: 'Audio OFF',
+    musicOn: 'Musica ON',
+    musicOff: 'Musica OFF',
     ttsOn: 'Voce ON',
     ttsOff: 'Voce OFF',
     parentBtn: 'Genitori',
@@ -140,6 +142,10 @@ export const DICT = {
     syncClearBtn: 'Disconnetti Cloud',
     downloadSqlBtn: 'Scarica schema.sql',
     breakSettingLabel: 'Promemoria pausa occhi:',
+    musicSettingLabel: 'Musica di sottofondo:',
+    trackVillage: 'Valzer del Borgo (Allegro e caldo)',
+    trackStarlight: 'Stelle Calme (Relax per studiare)',
+    musicVolumeLabel: 'Volume musica',
     resetAllBtn: 'Azzera tutti i dati locali'
   },
 
@@ -150,6 +156,8 @@ export const DICT = {
     acornsLabel: '星光橡果',
     soundOn: '音效开',
     soundOff: '音效关',
+    musicOn: '背景音乐开',
+    musicOff: '背景音乐关',
     ttsOn: '朗读开',
     ttsOff: '朗读关',
     parentBtn: '家长角',
@@ -279,6 +287,10 @@ export const DICT = {
     syncClearBtn: '断开云端同步',
     downloadSqlBtn: '下载建表脚本 schema.sql',
     breakSettingLabel: '护眼休息提醒间隔：',
+    musicSettingLabel: '背景音乐曲风与音量：',
+    trackVillage: '小镇八音盒圆舞曲（温暖轻快）',
+    trackStarlight: '星空轻柔伴读（舒缓专注）',
+    musicVolumeLabel: '背景音乐音量',
     resetAllBtn: '清空本地全部学习数据'
   }
 };

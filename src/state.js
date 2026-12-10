@@ -10,7 +10,7 @@ import {
   SAMPLE_BONUS_PACK
 } from './adaptive.js';
 import { setLang } from './i18n.js';
-import { setAudioSettings } from './audio.js';
+import { setAudioSettings, startBgm, stopBgm } from './audio.js';
 import { syncNow } from './sync.js';
 
 export const TOWN_DECOR_CATALOG = [
@@ -101,7 +101,13 @@ export async function loadAppState(missionCatalog = []) {
   state.packs = packs;
 
   setLang(profile.lang || 'it');
-  setAudioSettings({ soundOn: profile.soundOn !== false, ttsOn: profile.ttsOn !== false });
+  setAudioSettings({
+    soundOn: profile.soundOn !== false,
+    ttsOn: profile.ttsOn !== false,
+    musicOn: profile.musicOn !== false,
+    musicVolume: profile.musicVolume ?? 0.55,
+    musicTrack: profile.musicTrack || 'village'
+  });
 
   const today = getLocalDateKey();
   let dailyCourse = await db.getDailyCourse(today);
@@ -152,14 +158,28 @@ export async function toggleSound() {
   state.profile.soundOn = !state.profile.soundOn;
   setAudioSettings({ soundOn: state.profile.soundOn });
   await db.saveProfile(state.profile);
-  emit();
+  emit('hud');
+}
+
+export async function toggleMusic() {
+  const next = state.profile.musicOn === false;
+  state.profile.musicOn = next;
+  setAudioSettings({
+    musicOn: next,
+    musicVolume: state.profile.musicVolume ?? 0.55,
+    musicTrack: state.profile.musicTrack || 'village'
+  });
+  if (next) startBgm();
+  else stopBgm();
+  await db.saveProfile(state.profile);
+  emit('hud');
 }
 
 export async function toggleTts() {
   state.profile.ttsOn = !state.profile.ttsOn;
   setAudioSettings({ ttsOn: state.profile.ttsOn });
   await db.saveProfile(state.profile);
-  emit();
+  emit('hud');
 }
 
 export async function refreshDailyCourse() {
@@ -403,9 +423,17 @@ export async function toggleWorkshopFocus(workshopId) {
   emit();
 }
 
-export async function updateParentSettings({ breakMinutes, nickname }) {
+export async function updateParentSettings({ breakMinutes, nickname, musicVolume, musicTrack }) {
   if (breakMinutes !== undefined) state.profile.parentSettings.breakMinutes = Number(breakMinutes);
   if (nickname !== undefined) state.profile.nickname = String(nickname).trim().slice(0, 24);
+  if (musicVolume !== undefined) {
+    state.profile.musicVolume = Math.max(0, Math.min(1, Number(musicVolume)));
+    setAudioSettings({ musicVolume: state.profile.musicVolume });
+  }
+  if (musicTrack === 'village' || musicTrack === 'starlight') {
+    state.profile.musicTrack = musicTrack;
+    setAudioSettings({ musicTrack });
+  }
   await db.saveProfile(state.profile);
   emit();
 }
