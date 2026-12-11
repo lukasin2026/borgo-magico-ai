@@ -7,6 +7,7 @@ import {
   getBgmTracks,
   setAudioSettings,
   isBgmPlaying,
+  getNylonGuitarBuffer,
   rankVoicesForLang,
   splitIntoExpressiveChunks
 } from '../src/audio.js';
@@ -334,5 +335,32 @@ test('Expressive voice engine ranks neural/enhanced voices first and splits conv
   assert.equal(zhChunks.length, 3);
   const itChunks = splitIntoExpressiveChunks('Ciao Maestra! Che bello vederti! Cosa esploriamo oggi?');
   assert.equal(itChunks.length, 3);
+});
+
+test('Karplus-Strong nylon guitar buffers contain zero NaNs and maintain strong audible peak and RMS across pitches', () => {
+  const mockCtx = {
+    sampleRate: 44100,
+    createBuffer(channels, length, sampleRate) {
+      const ch = new Float32Array(length);
+      return { channels, length, sampleRate, getChannelData: () => ch };
+    }
+  };
+
+  for (const midi of [57, 60, 64, 67, 71]) {
+    const buf = getNylonGuitarBuffer(mockCtx, midi);
+    const data = buf.getChannelData(0);
+    let peak = 0;
+    let sumSq = 0;
+    for (let i = 0; i < data.length; i += 1) {
+      const v = data[i];
+      assert.equal(Number.isFinite(v), true, `Sample ${i} for MIDI ${midi} is not finite: ${v}`);
+      const av = Math.abs(v);
+      if (av > peak) peak = av;
+      sumSq += v * v;
+    }
+    const rms = Math.sqrt(sumSq / data.length);
+    assert.ok(peak >= 0.5, `Peak ${peak} too low for MIDI ${midi}`);
+    assert.ok(rms >= 0.05, `RMS ${rms} too low for MIDI ${midi}`);
+  }
 });
 

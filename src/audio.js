@@ -5,6 +5,9 @@
 
 const TTS_CFG_KEY = 'borgo_magico_tts_cfg_v1';
 const TTS_CACHE_NAME = 'borgo-magico-tts-v1';
+// Tiny 44-byte silent WAV data URI used once to wake iOS Safari hardware audio session
+const SILENT_WAV_DATA_URI =
+  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
 let audioCtx = null;
 let soundEnabled = true;
@@ -16,6 +19,8 @@ let musicTrack = 'acnh'; // 'acnh' | 'village' | 'starlight'
 let bgmMasterGain = null;
 let bgmVocalPocketEQ = null;
 let bgmFilter = null;
+let bgmCompressor = null;
+let bgmAnalyser = null;
 let bgmTimer = null;
 let bgmPlaying = false;
 let bgmNextStepTime = 0;
@@ -24,6 +29,8 @@ let bgmDucked = false;
 let duckSafetyTimer = null;
 let unlockHooked = false;
 let unlockedByGesture = false;
+let iosSilentPingDone = false;
+let activeUnlockHandler = null;
 
 const nylonBufferCache = new Map();
 let shakerBuffer = null;
@@ -54,10 +61,67 @@ function getCtx() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (Ctx) audioCtx = new Ctx();
   }
-  if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
-  }
   return audioCtx;
+}
+
+function removeUnlockListeners() {
+  if (!activeUnlockHandler || typeof window === 'undefined') return;
+  window.removeEventListener('click', activeUnlockHandler);
+  window.removeEventListener('touchend', activeUnlockHandler);
+  window.removeEventListener('pointerdown', activeUnlockHandler);
+  window.removeEventListener('keydown', activeUnlockHandler);
+  activeUnlockHandler = null;
+}
+
+function triggerIosHardwareWake(ctx) {
+  if (typeof navigator !== 'undefined' && navigator.audioSession) {
+    try {
+      navigator.audioSession.type = 'playback';
+    } catch {
+      // ignore unsupported audioSession
+    }
+  }
+  if (ctx) {
+    try {
+      const silentBuf = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = silentBuf;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch {
+      // ignore
+    }
+  }
+  if (!iosSilentPingDone && typeof Audio !== 'undefined') {
+    iosSilentPingDone = true;
+    try {
+      const a = new Audio(SILENT_WAV_DATA_URI);
+      a.volume = 0.01;
+      const p = a.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export async function unlockAudio() {
+  const ctx = getCtx();
+  if (!ctx) return null;
+  triggerIosHardwareWake(ctx);
+
+  if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+    try {
+      await ctx.resume();
+    } catch {
+      // ignore until next gesture
+    }
+  }
+  if (ctx.state === 'running') {
+    unlockedByGesture = true;
+    removeUnlockListeners();
+  }
+  return ctx;
 }
 
 function ensureBgmBus(ctx) {
@@ -65,16 +129,16 @@ function ensureBgmBus(ctx) {
   if (!bgmMasterGain) {
     bgmMasterGain = ctx.createGain();
 
-    // Vocal-pocket EQ: carve gentle -6dB space around 1.85 kHz so Italian/Chinese speech stays crystal clear
+    // Vocal-pocket EQ: carve gentle -5dB space around 1.85 kHz so Italian/Chinese speech stays crystal clear
     bgmVocalPocketEQ = ctx.createBiquadFilter();
     bgmVocalPocketEQ.type = 'peaking';
     bgmVocalPocketEQ.frequency.value = 1850;
     bgmVocalPocketEQ.Q.value = 0.85;
-    bgmVocalPocketEQ.gain.value = -6;
+    bgmVocalPocketEQ.gain.value = -5;
 
     bgmFilter = ctx.createBiquadFilter();
     bgmFilter.type = 'lowpass';
-    bgmFilter.frequency.value = 2500;
+    bgmFilter.frequency.value = 2900;
     bgmFilter.Q.value = 0.55;
 
     // Subtle cozy room ambience echo
@@ -83,16 +147,30 @@ function ensureBgmBus(ctx) {
     const feedback = ctx.createGain();
     feedback.gain.value = 0.18;
     const wet = ctx.createGain();
-    wet.gain.value = 0.14;
+    wet.gain.value = 0.16;
+
+    // Soft compressor prevents clipping across chords while keeping volume warm & audible
+    bgmCompressor = ctx.createDynamicsCompressor();
+    bgmCompressor.threshold.value = -14;
+    bgmCompressor.knee.value = 18;
+    bgmCompressor.ratio.value = 4;
+    bgmCompressor.attack.value = 0.01;
+    bgmCompressor.release.value = 0.15;
+
+    bgmAnalyser = ctx.createAnalyser();
+    bgmAnalyser.fftSize = 256;
 
     bgmMasterGain.connect(bgmVocalPocketEQ);
     bgmVocalPocketEQ.connect(bgmFilter);
-    bgmFilter.connect(ctx.destination);
+    bgmFilter.connect(bgmCompressor);
     bgmFilter.connect(delay);
     delay.connect(feedback);
     feedback.connect(delay);
     delay.connect(wet);
-    wet.connect(ctx.destination);
+    wet.connect(bgmCompressor);
+
+    bgmCompressor.connect(bgmAnalyser);
+    bgmAnalyser.connect(ctx.destination);
 
     bgmMasterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
   }
@@ -101,10 +179,12 @@ function ensureBgmBus(ctx) {
 
 function applyBgmGain(ctx) {
   if (!ctx || !bgmMasterGain) return;
-  const duckFactor = bgmDucked ? 0.12 : 1.0;
-  const target = musicEnabled && bgmPlaying ? Math.max(0.0001, musicVolume * duckFactor * 0.22) : 0.0001;
-  const tc = bgmDucked ? 0.08 : 0.32;
-  bgmMasterGain.gain.setTargetAtTime(target, ctx.currentTime, tc);
+  const duckFactor = bgmDucked ? 0.14 : 1.0;
+  const target = musicEnabled && bgmPlaying ? Math.max(0.0001, musicVolume * duckFactor * 0.68) : 0.0001;
+  const tc = bgmDucked ? 0.08 : 0.28;
+  const now = ctx.currentTime;
+  bgmMasterGain.gain.cancelScheduledValues(now);
+  bgmMasterGain.gain.setTargetAtTime(target, now + 0.01, tc);
 }
 
 function setBgmDuck(duck) {
@@ -151,10 +231,12 @@ export function getNylonGuitarBuffer(ctx, midi) {
     data[i - 1] = (raw[i - 1] + 2 * raw[i] + raw[i + 1]) * 0.25;
   }
 
-  // Soft lowpass loop damping
+  // Safe Karplus-Strong lowpass damping loop (never reads negative indices!)
   const decay = 0.9942;
   for (let i = period; i < length; i += 1) {
-    data[i] = 0.5 * (data[i - period] + data[i - period - 1]) * decay;
+    const prevIdx = i - period - 1;
+    const sPrev = prevIdx >= 0 ? data[prevIdx] : data[0];
+    data[i] = 0.5 * (data[i - period] + sPrev) * decay;
   }
 
   // Smooth 6ms attack & tail fade
@@ -165,6 +247,19 @@ export function getNylonGuitarBuffer(ctx, midi) {
   const fadeSamples = Math.min(length, Math.floor(sr * 0.08));
   for (let i = 0; i < fadeSamples; i += 1) {
     data[length - 1 - i] *= i / fadeSamples;
+  }
+
+  // Normalize peak to ~0.85 for consistent warm pluck across all pitches
+  let peak = 0;
+  for (let i = 0; i < length; i += 1) {
+    const v = Math.abs(data[i]);
+    if (Number.isFinite(v) && v > peak) peak = v;
+  }
+  if (peak > 1e-6) {
+    const scale = 0.85 / peak;
+    for (let i = 0; i < length; i += 1) {
+      data[i] *= scale;
+    }
   }
 
   nylonBufferCache.set(key, buffer);
@@ -181,16 +276,15 @@ function getShakerBuffer(ctx) {
   for (let i = 0; i < length; i += 1) {
     const env = Math.sin((Math.PI * i) / length);
     const white = Math.random() * 2 - 1;
-    // Soft high-passed brushed sound
     const hp = white - prev * 0.72;
     prev = white;
-    data[i] = hp * env * 0.35;
+    data[i] = hp * env * 0.55;
   }
   shakerBuffer = buffer;
   return shakerBuffer;
 }
 
-function scheduleNylonPluck(ctx, time, midi, gainVal = 0.16) {
+function scheduleNylonPluck(ctx, time, midi, gainVal = 0.24) {
   if (!midi || !bgmMasterGain) return;
   const src = ctx.createBufferSource();
   src.buffer = getNylonGuitarBuffer(ctx, midi);
@@ -201,7 +295,7 @@ function scheduleNylonPluck(ctx, time, midi, gainVal = 0.16) {
   src.start(time);
 }
 
-function scheduleUprightBass(ctx, time, midi, duration = 0.45, peak = 0.22) {
+function scheduleUprightBass(ctx, time, midi, duration = 0.45, peak = 0.32) {
   if (!midi || !bgmMasterGain) return;
   const f = midiToFreq(midi);
   const osc1 = ctx.createOscillator();
@@ -228,7 +322,7 @@ function scheduleUprightBass(ctx, time, midi, duration = 0.45, peak = 0.22) {
   osc2.stop(time + duration + 0.03);
 }
 
-function scheduleShaker(ctx, time, gainVal = 0.022) {
+function scheduleShaker(ctx, time, gainVal = 0.045) {
   if (!bgmMasterGain) return;
   const src = ctx.createBufferSource();
   src.buffer = getShakerBuffer(ctx);
@@ -274,7 +368,6 @@ const ACNH_PROGRESSION = [
   { bass: 43, fifth: 50, chord: [59, 62, 64, 67] }  // G6
 ];
 
-// Gentle cheerful whistle/marimba motif on bars 0-1 and 4-5; bars 2-3 & 6-7 leave airy breathing room
 const ACNH_MELODY = [
   // Bar 0 (Cmaj7)
   76, null, 79, null, 83, null, 79, null,
@@ -342,34 +435,29 @@ function scheduleBgmStep(ctx, time, step) {
     const sub = step64 % 8;
     const info = ACNH_PROGRESSION[bar];
 
-    // Upright bass bounce on beats 1 & 3
     if (sub === 0) {
-      scheduleUprightBass(ctx, time, info.bass, 0.48, 0.24);
+      scheduleUprightBass(ctx, time, info.bass, 0.48, 0.40);
     } else if (sub === 4) {
-      scheduleUprightBass(ctx, time, info.fifth, 0.36, 0.17);
+      scheduleUprightBass(ctx, time, info.fifth, 0.36, 0.30);
     }
 
-    // Nylon bossa comping strum on 0, 3, 6
     if (sub === 0 || sub === 3 || sub === 6) {
       const notes = sub === 0 ? info.chord : info.chord.slice(1);
       notes.forEach((n, idx) => {
-        scheduleNylonPluck(ctx, time + idx * 0.017, n, sub === 0 ? 0.14 : 0.105);
+        scheduleNylonPluck(ctx, time + idx * 0.017, n, sub === 0 ? 0.32 : 0.26);
       });
     }
 
-    // Soft brushed shaker on swung off-beats
     if (sub % 2 === 1) {
-      scheduleShaker(ctx, time, sub === 3 || sub === 7 ? 0.022 : 0.014);
+      scheduleShaker(ctx, time, sub === 3 || sub === 7 ? 0.06 : 0.04);
     }
 
-    // Cheerful airy marimba/whistle melody
     const mel = ACNH_MELODY[step64];
     if (mel) {
-      scheduleBgmVoice(ctx, time, mel, 0.42, 0.115, 'sine');
-      scheduleBgmVoice(ctx, time + 0.008, mel, 0.18, 0.04, 'triangle');
+      scheduleBgmVoice(ctx, time, mel, 0.45, 0.30, 'sine');
+      scheduleBgmVoice(ctx, time + 0.008, mel, 0.20, 0.10, 'triangle');
     }
 
-    // Swung 8th timing (~104 BPM)
     return sub % 2 === 0 ? 0.31 : 0.26;
   }
 
@@ -378,16 +466,16 @@ function scheduleBgmStep(ctx, time, step) {
     const beatInBar = step % 8;
     const chord = STARLIGHT_CHORDS[bar];
     if (beatInBar === 0) {
-      scheduleBgmVoice(ctx, time, chord[0], 2.9, 0.22, 'sine');
-      scheduleBgmVoice(ctx, time, chord[1], 2.4, 0.14, 'sine');
+      scheduleBgmVoice(ctx, time, chord[0], 2.9, 0.32, 'sine');
+      scheduleBgmVoice(ctx, time, chord[1], 2.4, 0.22, 'sine');
     }
     if (beatInBar % 2 === 0) {
       const arpNote = chord[1 + ((beatInBar / 2) % 3)];
-      scheduleBgmVoice(ctx, time, arpNote, 0.95, 0.13, 'triangle');
+      scheduleBgmVoice(ctx, time, arpNote, 0.95, 0.21, 'triangle');
     }
     const mel = STARLIGHT_MELODY[step % 32];
     if (mel) {
-      scheduleBgmVoice(ctx, time, mel, 1.15, 0.17, 'sine');
+      scheduleBgmVoice(ctx, time, mel, 1.15, 0.26, 'sine');
     }
     return 0.42;
   }
@@ -399,27 +487,42 @@ function scheduleBgmStep(ctx, time, step) {
   const chord = VILLAGE_CHORDS[bar];
 
   if (beat === 0) {
-    scheduleBgmVoice(ctx, time, chord[0], 1.45, 0.24, 'sine');
-    scheduleBgmVoice(ctx, time, chord[1], 0.9, 0.12, 'triangle');
+    scheduleBgmVoice(ctx, time, chord[0], 1.45, 0.32, 'sine');
+    scheduleBgmVoice(ctx, time, chord[1], 0.9, 0.19, 'triangle');
   } else if (beat === 1) {
-    scheduleBgmVoice(ctx, time, chord[2], 0.6, 0.11, 'triangle');
+    scheduleBgmVoice(ctx, time, chord[2], 0.6, 0.18, 'triangle');
   } else {
-    scheduleBgmVoice(ctx, time, chord[3], 0.55, 0.1, 'triangle');
+    scheduleBgmVoice(ctx, time, chord[3], 0.55, 0.16, 'triangle');
   }
 
   const melLine = phraseStep < 24 ? VILLAGE_MELODY_A : VILLAGE_MELODY_B;
   const mel = melLine[phraseStep % 24];
   if (mel) {
-    scheduleBgmVoice(ctx, time, mel, 0.65, 0.16, 'sine');
-    scheduleBgmVoice(ctx, time + 0.01, mel + 12, 0.3, 0.035, 'sine');
+    scheduleBgmVoice(ctx, time, mel, 0.65, 0.25, 'sine');
+    scheduleBgmVoice(ctx, time + 0.01, mel + 12, 0.3, 0.06, 'sine');
   }
   return 0.54;
+}
+
+function syncDiagToDom() {
+  if (typeof document === 'undefined') return;
+  const diag = getAudioDiagnostics();
+  if (document.body) {
+    document.body.setAttribute('data-audio-diag', JSON.stringify(diag));
+  }
+  const pill = document.getElementById('bgm-engine-status');
+  if (pill) {
+    pill.textContent = `AudioContext: ${diag.ctxState} · ${diag.bgmPlaying ? 'Playing' : 'Stopped'} · Track: ${diag.musicTrack} · RMS: ${diag.bgmRms.toFixed(4)}`;
+  }
 }
 
 function runScheduler() {
   if (!musicEnabled || !bgmPlaying) return;
   const ctx = getCtx();
-  if (!ctx || ctx.state !== 'running') return;
+  if (!ctx || ctx.state !== 'running') {
+    syncDiagToDom();
+    return;
+  }
   ensureBgmBus(ctx);
 
   const horizon = ctx.currentTime + 0.35;
@@ -431,6 +534,7 @@ function runScheduler() {
     bgmNextStepTime += dur;
     bgmStepIndex += 1;
   }
+  syncDiagToDom();
 }
 
 export function startBgm() {
@@ -438,17 +542,25 @@ export function startBgm() {
   const ctx = getCtx();
   if (!ctx) return false;
   ensureBgmBus(ctx);
-  if (bgmPlaying) {
-    applyBgmGain(ctx);
-    return true;
-  }
+
   bgmPlaying = true;
   bgmNextStepTime = ctx.currentTime + 0.05;
   applyBgmGain(ctx);
   if (!bgmTimer) {
     bgmTimer = setInterval(runScheduler, 120);
   }
-  runScheduler();
+
+  if (ctx.state === 'running') {
+    runScheduler();
+  } else {
+    unlockAudio().then(() => {
+      if (musicEnabled && bgmPlaying) {
+        applyBgmGain(ctx);
+        runScheduler();
+      }
+    });
+  }
+  syncDiagToDom();
   return true;
 }
 
@@ -459,7 +571,13 @@ export function stopBgm() {
     bgmTimer = null;
   }
   if (audioCtx && bgmMasterGain) {
-    bgmMasterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+    const now = audioCtx.currentTime;
+    bgmMasterGain.gain.cancelScheduledValues(now);
+    bgmMasterGain.gain.setTargetAtTime(0.0001, now + 0.01, 0.08);
+  }
+  syncDiagToDom();
+  if (typeof setTimeout !== 'undefined') {
+    setTimeout(syncDiagToDom, 380);
   }
 }
 
@@ -485,6 +603,38 @@ export function setAudioSettings({ soundOn, ttsOn, musicOn, musicVolume: vol, mu
   } else if (bgmPlaying) {
     applyBgmGain(audioCtx);
   }
+  syncDiagToDom();
+}
+
+export function getAudioDiagnostics() {
+  let bgmRms = 0;
+  let hasNaN = false;
+  if (bgmAnalyser) {
+    const arr = new Float32Array(bgmAnalyser.fftSize);
+    bgmAnalyser.getFloatTimeDomainData(arr);
+    let sumSq = 0;
+    for (let i = 0; i < arr.length; i += 1) {
+      const v = arr[i];
+      if (!Number.isFinite(v)) {
+        hasNaN = true;
+        break;
+      }
+      sumSq += v * v;
+    }
+    if (!hasNaN) {
+      bgmRms = Math.sqrt(sumSq / arr.length);
+    }
+  }
+  return {
+    ctxState: audioCtx ? audioCtx.state : 'uninitialized',
+    bgmPlaying,
+    musicEnabled,
+    soundEnabled,
+    musicTrack,
+    musicVolume,
+    bgmRms,
+    hasNaN
+  };
 }
 
 function refreshDeviceVoices() {
@@ -499,13 +649,17 @@ function refreshDeviceVoices() {
 }
 
 export function initBgmUnlockHook() {
+  if (typeof window !== 'undefined') {
+    window.__borgoAudioDiag = getAudioDiagnostics;
+    syncDiagToDom();
+  }
+
   if (typeof window !== 'undefined' && 'speechSynthesis' in window && !voicesListenerAttached) {
     voicesListenerAttached = true;
     refreshDeviceVoices();
     try {
       window.speechSynthesis.addEventListener('voiceschanged', refreshDeviceVoices);
     } catch {
-      // Older Safari uses onvoiceschanged
       window.speechSynthesis.onvoiceschanged = refreshDeviceVoices;
     }
   }
@@ -513,23 +667,19 @@ export function initBgmUnlockHook() {
   if (unlockHooked || typeof window === 'undefined' || typeof document === 'undefined') return;
   unlockHooked = true;
 
-  const unlockAndMaybePlay = () => {
-    unlockedByGesture = true;
+  activeUnlockHandler = () => {
     refreshDeviceVoices();
-    const ctx = getCtx();
-    if (ctx && ctx.state === 'suspended') {
-      ctx.resume().then(() => {
-        if (musicEnabled) startBgm();
-      }).catch(() => {});
-    } else if (musicEnabled && !bgmPlaying) {
-      startBgm();
-    }
-    window.removeEventListener('pointerdown', unlockAndMaybePlay);
-    window.removeEventListener('keydown', unlockAndMaybePlay);
+    unlockAudio().then((ctx) => {
+      if (ctx && ctx.state === 'running' && musicEnabled && !bgmPlaying) {
+        startBgm();
+      }
+    });
   };
 
-  window.addEventListener('pointerdown', unlockAndMaybePlay, { passive: true });
-  window.addEventListener('keydown', unlockAndMaybePlay, { passive: true });
+  window.addEventListener('click', activeUnlockHandler, { passive: true });
+  window.addEventListener('touchend', activeUnlockHandler, { passive: true });
+  window.addEventListener('pointerdown', activeUnlockHandler, { passive: true });
+  window.addEventListener('keydown', activeUnlockHandler, { passive: true });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
@@ -540,22 +690,35 @@ export function initBgmUnlockHook() {
   });
 }
 
-function tone(freq, duration = 0.09, type = 'sine', gainVal = 0.08, delay = 0) {
-  if (!soundEnabled) return;
-  const ctx = getCtx();
-  if (!ctx) return;
+function scheduleTone(ctx, freq, duration, type, gainVal, delay) {
   const start = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, start);
-  gain.gain.setValueAtTime(0.001, start);
+  gain.gain.setValueAtTime(0.0001, start);
   gain.gain.exponentialRampToValueAtTime(gainVal, start + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   osc.connect(gain);
   gain.connect(ctx.destination);
   osc.start(start);
-  osc.stop(start + duration + 0.02);
+  osc.stop(start + duration + 0.03);
+}
+
+function tone(freq, duration = 0.1, type = 'sine', gainVal = 0.24, delay = 0) {
+  if (!soundEnabled) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+
+  if (ctx.state === 'running') {
+    scheduleTone(ctx, freq, duration, type, gainVal, delay);
+  } else {
+    unlockAudio().then((resumed) => {
+      if (resumed && resumed.state === 'running') {
+        scheduleTone(resumed, freq, duration, type, gainVal, delay);
+      }
+    });
+  }
 }
 
 export function playSfx(kind) {
@@ -563,38 +726,38 @@ export function playSfx(kind) {
   try {
     switch (kind) {
       case 'pop':
-        tone(520, 0.07, 'triangle', 0.07);
+        tone(540, 0.09, 'triangle', 0.24);
         break;
       case 'snap':
-        tone(440, 0.05, 'sine', 0.07);
-        tone(660, 0.08, 'triangle', 0.07, 0.04);
+        tone(460, 0.07, 'sine', 0.24);
+        tone(680, 0.1, 'triangle', 0.25, 0.045);
         break;
       case 'step':
-        tone(587, 0.06, 'sine', 0.05);
+        tone(587, 0.08, 'sine', 0.18);
         break;
       case 'gentleOops':
-        tone(330, 0.12, 'triangle', 0.06);
-        tone(277, 0.16, 'triangle', 0.05, 0.11);
+        tone(330, 0.14, 'triangle', 0.22);
+        tone(277, 0.18, 'triangle', 0.20, 0.12);
         break;
       case 'success':
-        tone(523.25, 0.11, 'triangle', 0.08, 0);
-        tone(659.25, 0.11, 'triangle', 0.08, 0.1);
-        tone(783.99, 0.14, 'triangle', 0.08, 0.2);
-        tone(1046.5, 0.26, 'sine', 0.09, 0.31);
+        tone(523.25, 0.12, 'triangle', 0.25, 0);
+        tone(659.25, 0.12, 'triangle', 0.25, 0.1);
+        tone(783.99, 0.16, 'triangle', 0.26, 0.2);
+        tone(1046.5, 0.28, 'sine', 0.28, 0.31);
         break;
       case 'sparkle':
-        tone(740, 0.08, 'sine', 0.06, 0);
-        tone(987, 0.09, 'sine', 0.06, 0.07);
-        tone(1174, 0.14, 'sine', 0.06, 0.14);
+        tone(740, 0.09, 'sine', 0.22, 0);
+        tone(987, 0.11, 'sine', 0.22, 0.07);
+        tone(1174, 0.16, 'sine', 0.24, 0.14);
         break;
       case 'unlock':
-        tone(440, 0.09, 'triangle', 0.08, 0);
-        tone(554, 0.09, 'triangle', 0.08, 0.08);
-        tone(659, 0.1, 'triangle', 0.08, 0.16);
-        tone(880, 0.24, 'triangle', 0.09, 0.25);
+        tone(440, 0.1, 'triangle', 0.25, 0);
+        tone(554, 0.1, 'triangle', 0.25, 0.08);
+        tone(659, 0.12, 'triangle', 0.26, 0.16);
+        tone(880, 0.26, 'triangle', 0.28, 0.25);
         break;
       default:
-        tone(480, 0.06, 'sine', 0.05);
+        tone(500, 0.08, 'sine', 0.20);
     }
   } catch {
     // Audio playback can fail silently

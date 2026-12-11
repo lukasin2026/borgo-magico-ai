@@ -543,10 +543,13 @@ export function renderParentCorner(rootEl) {
               🌙 ${escapeHtml(t('trackStarlight'))}
             </button>
           </div>
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
             <span style="font-size:0.84rem;font-weight:700;">${escapeHtml(t('musicVolumeLabel'))}:</span>
             <input type="range" id="bgm-vol-slider" min="0" max="100" value="${curVol}" style="flex:1;accent-color:var(--honey-dark);" />
             <span id="bgm-vol-val" style="font-size:0.84rem;font-weight:800;min-width:38px;">${curVol}%</span>
+          </div>
+          <div id="bgm-engine-status" style="font-size:0.78rem;color:var(--ink-muted);margin-bottom:14px;">
+            ${escapeHtml(`Track: ${curTrack} · Vol: ${curVol}%`)}
           </div>
 
           <button type="button" class="btn btn-coral btn-sm" id="reset-all-btn">⚠️ ${escapeHtml(t('resetAllBtn'))}</button>
