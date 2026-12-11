@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 
 import { DICT } from '../src/i18n.js';
 import { createDatabaseClient, createDefaultProfile } from '../src/db.js';
-import { getBgmTracks, setAudioSettings, isBgmPlaying } from '../src/audio.js';
+import {
+  getBgmTracks,
+  setAudioSettings,
+  isBgmPlaying,
+  rankVoicesForLang,
+  splitIntoExpressiveChunks
+} from '../src/audio.js';
 import {
   SKILL_ATOM_DEFS,
   updateSkillAtomSM2,
@@ -289,17 +295,44 @@ test('Curiosity Lab ML classifier exhibits color bias on narrow samples and hits
   assert.equal(probRes.passed, true);
 });
 
-test('Background music exposes cozy tracks, profile defaults, and safe audio setting updates', () => {
+test('Background music exposes 3 cozy tracks starting with acnh and safe audio setting updates', () => {
   const tracks = getBgmTracks();
-  assert.equal(tracks.length, 2);
-  assert.deepEqual(tracks.map((t) => t.id), ['village', 'starlight']);
+  assert.equal(tracks.length, 3);
+  assert.deepEqual(tracks.map((t) => t.id), ['acnh', 'village', 'starlight']);
 
   const prof = createDefaultProfile();
   assert.equal(prof.musicOn, true);
   assert.equal(prof.musicVolume, 0.55);
-  assert.equal(prof.musicTrack, 'village');
+  assert.equal(prof.musicTrack, 'acnh');
 
-  setAudioSettings({ musicOn: false, musicVolume: 0.4, musicTrack: 'starlight' });
+  setAudioSettings({ musicOn: false, musicVolume: 0.4, musicTrack: 'acnh' });
   assert.equal(isBgmPlaying(), false);
+});
+
+test('Expressive voice engine ranks neural/enhanced voices first and splits conversational chunks cleanly', () => {
+  const zhVoices = [
+    { name: 'eSpeak zh', lang: 'zh-CN', localService: true },
+    { name: 'Tingting (Compact)', lang: 'zh-CN', localService: true },
+    { name: 'Tingting (Enhanced)', lang: 'zh-CN', localService: true },
+    { name: 'Microsoft Xiaoxiao Online (Natural) - Chinese (Mainland)', lang: 'zh-CN', localService: false }
+  ];
+  const rankedZh = rankVoicesForLang(zhVoices, 'zh');
+  assert.equal(rankedZh[0].name.includes('Xiaoxiao'), true);
+  assert.equal(rankedZh[1].name.includes('Enhanced'), true);
+  assert.equal(rankedZh[rankedZh.length - 1].name.includes('eSpeak'), true);
+
+  const itVoices = [
+    { name: 'Alice Compact', lang: 'it-IT', localService: true },
+    { name: 'Federica (Enhanced)', lang: 'it-IT', localService: true },
+    { name: 'Microsoft Isabella Online (Natural) - Italian (Italy)', lang: 'it-IT', localService: false }
+  ];
+  const rankedIt = rankVoicesForLang(itVoices, 'it');
+  assert.equal(rankedIt[0].name.includes('Isabella'), true);
+  assert.equal(rankedIt[1].name.includes('Federica'), true);
+
+  const zhChunks = splitIntoExpressiveChunks('嗨！今天见到你真开心！我们一起去探索吧？');
+  assert.equal(zhChunks.length, 3);
+  const itChunks = splitIntoExpressiveChunks('Ciao Maestra! Che bello vederti! Cosa esploriamo oggi?');
+  assert.equal(itChunks.length, 3);
 });
 

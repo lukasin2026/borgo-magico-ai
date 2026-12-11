@@ -27,7 +27,14 @@ import {
 import { WORKSHOP_META } from './TownMap.js';
 import { showToast } from './TownShopView.js';
 import { t, biText, escapeHtml } from '../i18n.js';
-import { playSfx } from '../audio.js';
+import {
+  playSfx,
+  speak,
+  getVoiceConfig,
+  saveVoiceConfig,
+  getAvailableVoicesForLang,
+  clearCloudTtsCache
+} from '../audio.js';
 
 let gateUnlocked = false;
 let activeTab = 'profile'; // 'profile' | 'courses' | 'iteration' | 'cloud'
@@ -464,10 +471,26 @@ export function renderParentCorner(rootEl) {
     });
   } else if (activeTab === 'cloud') {
     const breakMins = s.profile.parentSettings?.breakMinutes ?? 18;
-    const curTrack = s.profile.musicTrack || 'village';
+    const curTrack = s.profile.musicTrack || 'acnh';
     const curVol = Math.round((s.profile.musicVolume ?? 0.55) * 100);
+    const vCfg = getVoiceConfig();
+    const itVoices = getAvailableVoicesForLang('it');
+    const zhVoices = getAvailableVoicesForLang('zh');
+
+    const renderVoiceOptions = (voices, selectedVal) => {
+      const autoOpt = `<option value="">${escapeHtml(t('voiceAutoBest'))}</option>`;
+      const opts = voices
+        .map((v) => {
+          const id = v.voiceURI || v.name;
+          const sel = id === selectedVal ? 'selected' : '';
+          return `<option value="${escapeHtml(id)}" ${sel}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`;
+        })
+        .join('');
+      return autoOpt + opts;
+    };
+
     bodyEl.innerHTML = `
-      <div class="cards-grid-2">
+      <div class="cards-grid-2" style="margin-bottom:16px;">
         <div class="stage-canvas-box">
           <h3 style="margin-bottom:8px;">☁️ ${escapeHtml(t('syncTitle'))}</h3>
           <p style="font-size:0.85rem;color:var(--ink-muted);margin-top:0;">
@@ -510,11 +533,14 @@ export function renderParentCorner(rootEl) {
 
           <label style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:6px;">🎼 ${escapeHtml(t('musicSettingLabel'))}</label>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <button type="button" class="btn btn-sm ${curTrack === 'acnh' ? 'btn-honey' : 'btn-soft'}" data-bgm-track="acnh">
+              🏝️ ${escapeHtml(t('trackAcnh'))}
+            </button>
             <button type="button" class="btn btn-sm ${curTrack === 'village' ? 'btn-honey' : 'btn-soft'}" data-bgm-track="village">
-              ${escapeHtml(t('trackVillage'))}
+              🎠 ${escapeHtml(t('trackVillage'))}
             </button>
             <button type="button" class="btn btn-sm ${curTrack === 'starlight' ? 'btn-honey' : 'btn-soft'}" data-bgm-track="starlight">
-              ${escapeHtml(t('trackStarlight'))}
+              🌙 ${escapeHtml(t('trackStarlight'))}
             </button>
           </div>
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
@@ -525,6 +551,63 @@ export function renderParentCorner(rootEl) {
 
           <button type="button" class="btn btn-coral btn-sm" id="reset-all-btn">⚠️ ${escapeHtml(t('resetAllBtn'))}</button>
         </div>
+      </div>
+
+      <div class="stage-canvas-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <h3 style="margin:0;">🎙️ ${escapeHtml(t('voiceStudioTitle'))}</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm ${vCfg.mode !== 'cloud' ? 'btn-primary' : 'btn-soft'}" data-voice-mode="local">
+              ${escapeHtml(t('voiceModeLocal'))}
+            </button>
+            <button type="button" class="btn btn-sm ${vCfg.mode === 'cloud' ? 'btn-primary' : 'btn-soft'}" data-voice-mode="cloud">
+              ${escapeHtml(t('voiceModeCloud'))}
+            </button>
+          </div>
+        </div>
+
+        ${
+          vCfg.mode !== 'cloud'
+            ? `
+            <div class="cards-grid-2" style="margin-bottom:10px;">
+              <div>
+                <label style="display:block;font-weight:700;font-size:0.86rem;margin-bottom:4px;">🇮🇹 ${escapeHtml(t('voiceItLabel'))}</label>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <select id="tts-voice-it" class="storybook-input storybook-input-left" style="flex:1;min-height:42px;padding:6px 10px;">
+                    ${renderVoiceOptions(itVoices, vCfg.voiceIt)}
+                  </select>
+                  <button type="button" class="btn btn-honey btn-sm" id="tts-test-it-btn">🔊 ${escapeHtml(t('voiceTestItBtn'))}</button>
+                </div>
+              </div>
+              <div>
+                <label style="display:block;font-weight:700;font-size:0.86rem;margin-bottom:4px;">🇨🇳 ${escapeHtml(t('voiceZhLabel'))}</label>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <select id="tts-voice-zh" class="storybook-input storybook-input-left" style="flex:1;min-height:42px;padding:6px 10px;">
+                    ${renderVoiceOptions(zhVoices, vCfg.voiceZh)}
+                  </select>
+                  <button type="button" class="btn btn-honey btn-sm" id="tts-test-zh-btn">🔊 ${escapeHtml(t('voiceTestZhBtn'))}</button>
+                </div>
+              </div>
+            </div>
+            <p style="font-size:0.84rem;color:var(--ink-muted);margin:0;">💡 ${escapeHtml(t('voiceIpadTip'))}</p>
+            `
+            : `
+            <p style="font-size:0.84rem;color:var(--ink-muted);margin:0 0 10px;">${escapeHtml(t('cloudTtsHint'))}</p>
+            <div class="cards-grid-2" style="margin-bottom:10px;">
+              <input id="tts-cloud-url" class="storybook-input storybook-input-left" placeholder="Endpoint URL (https://api.openai.com/v1/audio/speech)" value="${escapeHtml(vCfg.cloudEndpoint)}" />
+              <input id="tts-cloud-key" type="password" class="storybook-input storybook-input-left" placeholder="API Key (salvata solo nel browser locale)" value="${escapeHtml(vCfg.cloudApiKey)}" />
+              <input id="tts-cloud-model" class="storybook-input storybook-input-left" placeholder="Model (gpt-4o-mini-tts)" value="${escapeHtml(vCfg.cloudModel)}" />
+              <input id="tts-cloud-voice" class="storybook-input storybook-input-left" placeholder="Voice (nova / shimmer / doubao_id)" value="${escapeHtml(vCfg.cloudVoice)}" />
+            </div>
+            <textarea id="tts-cloud-style" rows="2" class="storybook-input storybook-input-left" style="margin-bottom:10px;">${escapeHtml(vCfg.cloudStyle)}</textarea>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-primary btn-sm" id="tts-cloud-save-btn">${escapeHtml(t('cloudTtsSaveBtn'))}</button>
+              <button type="button" class="btn btn-honey btn-sm" id="tts-cloud-test-btn">🔊 ${escapeHtml(t('cloudTtsTestBtn'))}</button>
+              <button type="button" class="btn btn-soft btn-sm" id="tts-cloud-clear-cache-btn">🧹 Cache</button>
+              <span id="tts-cloud-status" style="font-size:0.84rem;font-weight:700;color:var(--ink-muted);"></span>
+            </div>
+            `
+        }
       </div>
     `;
 
@@ -603,6 +686,68 @@ export function renderParentCorner(rootEl) {
     });
     volSlider.addEventListener('change', async (e) => {
       await updateParentSettings({ musicVolume: Number(e.target.value) / 100 });
+    });
+
+    // Voice Studio wiring
+    bodyEl.querySelectorAll('[data-voice-mode]').forEach((b) => {
+      b.addEventListener('click', () => {
+        playSfx('pop');
+        saveVoiceConfig({ ...getVoiceConfig(), mode: b.getAttribute('data-voice-mode') });
+        rootEl.innerHTML = '';
+        renderParentCorner(rootEl);
+      });
+    });
+
+    bodyEl.querySelector('#tts-voice-it')?.addEventListener('change', (e) => {
+      saveVoiceConfig({ ...getVoiceConfig(), voiceIt: e.target.value });
+      playSfx('snap');
+    });
+
+    bodyEl.querySelector('#tts-voice-zh')?.addEventListener('change', (e) => {
+      saveVoiceConfig({ ...getVoiceConfig(), voiceZh: e.target.value });
+      playSfx('snap');
+    });
+
+    bodyEl.querySelector('#tts-test-it-btn')?.addEventListener('click', () => {
+      playSfx('pop');
+      speak('Ciao Maestra! Che bello imparare la matematica insieme a te oggi!', 'it-IT', { emotion: 'happy' });
+    });
+
+    bodyEl.querySelector('#tts-test-zh-btn')?.addEventListener('click', () => {
+      playSfx('pop');
+      speak('嗨！今天见到你真开心！我们一起像玩游戏一样探索数学的小秘密吧！', 'zh-CN', { emotion: 'happy' });
+    });
+
+    const readCloudTtsForm = () => ({
+      ...getVoiceConfig(),
+      mode: 'cloud',
+      cloudEndpoint: bodyEl.querySelector('#tts-cloud-url')?.value.trim() || '',
+      cloudApiKey: bodyEl.querySelector('#tts-cloud-key')?.value.trim() || '',
+      cloudModel: bodyEl.querySelector('#tts-cloud-model')?.value.trim() || 'gpt-4o-mini-tts',
+      cloudVoice: bodyEl.querySelector('#tts-cloud-voice')?.value.trim() || 'nova',
+      cloudStyle: bodyEl.querySelector('#tts-cloud-style')?.value.trim() || ''
+    });
+
+    bodyEl.querySelector('#tts-cloud-save-btn')?.addEventListener('click', () => {
+      saveVoiceConfig(readCloudTtsForm());
+      playSfx('snap');
+      const st = bodyEl.querySelector('#tts-cloud-status');
+      if (st) st.textContent = '✅ Salvato / 已保存';
+    });
+
+    bodyEl.querySelector('#tts-cloud-test-btn')?.addEventListener('click', async () => {
+      saveVoiceConfig(readCloudTtsForm());
+      playSfx('pop');
+      const st = bodyEl.querySelector('#tts-cloud-status');
+      if (st) st.textContent = '🔊 Riproduzione…';
+      await speak('Ciao! Questa è la mia nuova voce da compagna di avventure!', 'it-IT', { emotion: 'proud' });
+    });
+
+    bodyEl.querySelector('#tts-cloud-clear-cache-btn')?.addEventListener('click', async () => {
+      await clearCloudTtsCache();
+      playSfx('pop');
+      const st = bodyEl.querySelector('#tts-cloud-status');
+      if (st) st.textContent = '🧹 Cache svuotata / 缓存已清空';
     });
 
     bodyEl.querySelector('#reset-all-btn').addEventListener('click', async () => {

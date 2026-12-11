@@ -491,7 +491,7 @@ export function renderWorkshopView(rootEl, workshopId, requestedMissionId = null
         petMsgZh = mission.hintZh || mission.promptZh;
         renderDialogueSlot();
         const sp = pickSpeechText(petMsgIt, petMsgZh);
-        speak(sp.text, sp.lang);
+        speak(sp.text, sp.lang, { emotion: petEmotion });
       },
       onRun: async (blocks, astSummary) => {
         editorApi.setRunning(true);

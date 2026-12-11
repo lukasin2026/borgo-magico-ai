@@ -162,7 +162,7 @@ export function renderCuriosityBook(rootEl) {
       if (!card) return;
       playSfx('pop');
       const sp = pickSpeechText(`${card.titleIt}. ${card.bodyIt}`, `${card.titleZh}。${card.bodyZh}`);
-      speak(sp.text, sp.lang);
+      speak(sp.text, sp.lang, { emotion: 'curious' });
       await markCuriosityCardRead(cardId);
     });
   });

@@ -40,7 +40,7 @@ export function renderPetDialogue({
   const ttsBtn = container.querySelector('.speech-tts-btn');
   ttsBtn.addEventListener('click', () => {
     playSfx('pop');
-    speak(speech.text, speech.lang);
+    speak(speech.text, speech.lang, { emotion });
     if (onTtsReplay) onTtsReplay();
   });
 

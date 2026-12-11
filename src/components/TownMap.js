@@ -70,8 +70,8 @@ export function renderTownMap(rootEl) {
   // Pet Welcome Dialogue
   const dialogue = renderPetDialogue({
     emotion: 'happy',
-    textIt: `Ciao ${teacherName}! Cosa insegniamo oggi a ${petName}?`,
-    textZh: `你好 ${teacherName}！今天想教 ${petName} 什么新本领呢？`
+    textIt: `Ehi ${teacherName}! Che bello vederti! Cosa esploriamo oggi insieme?`,
+    textZh: `嗨 ${teacherName}！见到你真开心！我们今天一起去探索什么有趣的小魔法呢？`
   });
   wrapper.appendChild(dialogue);
 

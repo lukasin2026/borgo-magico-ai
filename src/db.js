@@ -25,7 +25,8 @@ export function createDefaultProfile() {
     ttsOn: true,
     musicOn: true,
     musicVolume: 0.55,
-    musicTrack: 'village',
+    musicTrack: 'acnh',
+    musicTrackUserChosen: false,
     economy: {
       acorns: 30,
       totalStars: 0,

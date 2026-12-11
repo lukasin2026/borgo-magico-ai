@@ -101,12 +101,15 @@ export async function loadAppState(missionCatalog = []) {
   state.packs = packs;
 
   setLang(profile.lang || 'it');
+  if (!profile.musicTrackUserChosen && (!profile.musicTrack || profile.musicTrack === 'village')) {
+    profile.musicTrack = 'acnh';
+  }
   setAudioSettings({
     soundOn: profile.soundOn !== false,
     ttsOn: profile.ttsOn !== false,
     musicOn: profile.musicOn !== false,
     musicVolume: profile.musicVolume ?? 0.55,
-    musicTrack: profile.musicTrack || 'village'
+    musicTrack: profile.musicTrack || 'acnh'
   });
 
   const today = getLocalDateKey();
@@ -167,7 +170,7 @@ export async function toggleMusic() {
   setAudioSettings({
     musicOn: next,
     musicVolume: state.profile.musicVolume ?? 0.55,
-    musicTrack: state.profile.musicTrack || 'village'
+    musicTrack: state.profile.musicTrack || 'acnh'
   });
   if (next) startBgm();
   else stopBgm();
@@ -430,8 +433,9 @@ export async function updateParentSettings({ breakMinutes, nickname, musicVolume
     state.profile.musicVolume = Math.max(0, Math.min(1, Number(musicVolume)));
     setAudioSettings({ musicVolume: state.profile.musicVolume });
   }
-  if (musicTrack === 'village' || musicTrack === 'starlight') {
+  if (musicTrack === 'acnh' || musicTrack === 'village' || musicTrack === 'starlight') {
     state.profile.musicTrack = musicTrack;
+    state.profile.musicTrackUserChosen = true;
     setAudioSettings({ musicTrack });
   }
   await db.saveProfile(state.profile);
