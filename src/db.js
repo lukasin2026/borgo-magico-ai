@@ -39,12 +39,12 @@ export function createDefaultProfile() {
       xp: 0,
       level: 1,
       trainedExamplesCount: 0,
-      algorithmsTaughtCount: 0
+      lessonsTaughtCount: 0
     },
     styleWeights: {
       visual: 0.25,
       narrative: 0.25,
-      coding: 0.25,
+      calculation: 0.25,
       experimental: 0.25
     },
     bilingualStats: {
@@ -58,7 +58,7 @@ export function createDefaultProfile() {
       sessionsCount: 1
     },
     curiosity: {
-      unlockedCards: ['ai-what-is', 'loop-is-multiply'],
+      unlockedCards: ['ai-what-is', 'array-multiply'],
       readCards: []
     },
     parentSettings: {
@@ -230,6 +230,12 @@ export function createDatabaseClient({ forceMemory = false } = {}) {
 
     const existingAtoms = await adapter.getAll('skill_atoms');
     const defaults = createInitialSkillAtoms();
+    const validIds = new Set(Object.keys(defaults));
+    for (const old of existingAtoms) {
+      if (!validIds.has(old.atomId)) {
+        await adapter.delete('skill_atoms', old.atomId);
+      }
+    }
     const existingIds = new Set(existingAtoms.map((a) => a.atomId));
     for (const [atomId, atomObj] of Object.entries(defaults)) {
       if (!existingIds.has(atomId)) {

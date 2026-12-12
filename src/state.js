@@ -3,6 +3,7 @@ import {
   SKILL_ATOM_MAP,
   updateSkillAtomSM2,
   updateLearningStyleFingerprint,
+  normalizeStyleWeights,
   computeWorkshopAdaptiveState,
   generateDailyCourse,
   getLocalDateKey,
@@ -104,6 +105,19 @@ export async function loadAppState(missionCatalog = []) {
   if (!profile.musicTrackUserChosen && (!profile.musicTrack || profile.musicTrack === 'village')) {
     profile.musicTrack = 'acnh';
   }
+  profile.styleWeights = normalizeStyleWeights(profile.styleWeights);
+  if (profile.aiBrain && profile.aiBrain.lessonsTaughtCount === undefined) {
+    profile.aiBrain.lessonsTaughtCount = profile.aiBrain.algorithmsTaughtCount || 0;
+  }
+  if (Array.isArray(profile.curiosity?.unlockedCards)) {
+    const remap = {
+      'loop-is-multiply': 'array-multiply',
+      'bug-is-friend': 'mistake-is-superpower',
+      'division-remainder': 'place-value-magic',
+      'robot-grid': 'treasure-map-grid'
+    };
+    profile.curiosity.unlockedCards = [...new Set(profile.curiosity.unlockedCards.map((id) => remap[id] || id))];
+  }
   setAudioSettings({
     soundOn: profile.soundOn !== false,
     ttsOn: profile.ttsOn !== false,
@@ -114,7 +128,13 @@ export async function loadAppState(missionCatalog = []) {
 
   const today = getLocalDateKey();
   let dailyCourse = await db.getDailyCourse(today);
-  if (!dailyCourse) {
+  const catalogIds = new Set((state.missionCatalog || []).map((m) => m.missionId));
+  const needsDailyRegen =
+    !dailyCourse ||
+    !Array.isArray(dailyCourse.steps) ||
+    dailyCourse.steps.some((st) => !SKILL_ATOM_MAP[st.atomId] || (st.missionId && catalogIds.size && !catalogIds.has(st.missionId) && !st.packId));
+
+  if (needsDailyRegen) {
     dailyCourse = generateDailyCourse({
       dateKey: today,
       profile,
@@ -223,13 +243,13 @@ function calcAiBrainLevel(xp) {
 }
 
 function checkCuriosityUnlocks(profile, atoms, aiExperimentsCount) {
-  const unlocked = new Set(profile.curiosity?.unlockedCards || ['ai-what-is', 'loop-is-multiply']);
+  const unlocked = new Set(profile.curiosity?.unlockedCards || ['ai-what-is', 'array-multiply']);
   const totalSuccesses = Object.values(atoms).reduce((s, a) => s + a.successes, 0);
-  if (totalSuccesses >= 1) unlocked.add('bug-is-friend');
+  if (totalSuccesses >= 1) unlocked.add('mistake-is-superpower');
   if (atoms.tabelline_6_9?.successes >= 1 || atoms.tabelline_2_5?.successes >= 2) unlocked.add('magic-nine');
-  if (atoms.divisione_con_resto?.successes >= 1) unlocked.add('division-remainder');
+  if (atoms.valore_posizionale?.successes >= 1 || atoms.addizione_cambio?.successes >= 1) unlocked.add('place-value-magic');
   if (atoms.problemi_1_passo?.successes >= 1 || atoms.modello_a_barre?.successes >= 1) unlocked.add('bar-model');
-  if (atoms.coordinate_griglia?.successes >= 1) unlocked.add('robot-grid');
+  if (atoms.coordinate_griglia?.successes >= 1) unlocked.add('treasure-map-grid');
   if (atoms.classificazione_poligoni?.successes >= 1 || atoms.perimetro_poligoni?.successes >= 1) unlocked.add('bee-hexagons');
   if (atoms.frazioni_unita?.successes >= 1 || atoms.frazioni_proprie?.successes >= 1) unlocked.add('pizza-fractions');
   if (atoms.euro_centesimi_resto?.successes >= 1) unlocked.add('euro-change');
@@ -260,12 +280,12 @@ export async function recordMissionOutcome({
   firstActionMs = 3000,
   totalDurationMs = 8000,
   debugEdits = 0,
-  blockAstSummary = { blockCount: 1, usedLoop: false, usedCondition: false, uniqueTypes: [] },
+  interactionSummary = { interactions: 1, mode: 'direct' },
   scaffolding = { hintsUsed: 0, switchedToZh: false, toggledBilingual: false, ttsReplays: 0 },
   errorTag = null,
   trainedExamplesDelta = 0
 }) {
-  const atomDef = SKILL_ATOM_MAP[atomId] || { modality: 'coding' };
+  const atomDef = SKILL_ATOM_MAP[atomId] || { modality: 'calculation' };
   const event = {
     sessionId: `sess_${state.sessionStartMs}`,
     workshopId,
@@ -278,22 +298,20 @@ export async function recordMissionOutcome({
     firstActionMs,
     totalDurationMs,
     debugEdits,
-    blockAstSummary,
+    interactionSummary,
     scaffolding,
-    errorTag: passed ? null : (errorTag || 'logic_mismatch')
+    errorTag: passed ? null : (errorTag || 'math_mismatch')
   };
 
   const savedEvent = await db.logLearningEvent(event);
   state.recentEvents = [savedEvent, ...state.recentEvents].slice(0, 150);
 
-  // Update Skill Atom (SM-2 + mastery)
   if (state.atoms[atomId]) {
     const updatedAtom = updateSkillAtomSM2(state.atoms[atomId], savedEvent);
     state.atoms[atomId] = updatedAtom;
     await db.putSkillAtom(updatedAtom);
   }
 
-  // Error Diagnosis upsert
   if (!passed && savedEvent.errorTag) {
     const isLang = Boolean(scaffolding.switchedToZh || scaffolding.toggledBilingual || scaffolding.ttsReplays >= 2);
     await db.upsertErrorDiagnosis({
@@ -305,7 +323,6 @@ export async function recordMissionOutcome({
     state.errorDiagnoses = await db.getAllErrorDiagnoses();
   }
 
-  // Update Learner Profile (style fingerprint, bilingual stats, rewards, AI Brain)
   state.profile.styleWeights = updateLearningStyleFingerprint(state.profile.styleWeights, savedEvent);
 
   const usedLangHelp = Boolean(scaffolding.switchedToZh || scaffolding.toggledBilingual);
@@ -320,12 +337,11 @@ export async function recordMissionOutcome({
 
   if (passed) {
     acornGain = attemptIndex === 1 ? 15 : 10;
-    if (blockAstSummary.usedLoop) acornGain += 3;
     xpGain = 18 + (tier - 1) * 6;
     state.profile.economy.acorns += acornGain;
     state.profile.economy.totalStars += attemptIndex === 1 ? 3 : 2;
     state.profile.aiBrain.xp += xpGain;
-    state.profile.aiBrain.algorithmsTaughtCount += 1;
+    state.profile.aiBrain.lessonsTaughtCount = (state.profile.aiBrain.lessonsTaughtCount ?? state.profile.aiBrain.algorithmsTaughtCount ?? 0) + 1;
     state.profile.aiBrain.trainedExamplesCount += trainedExamplesDelta;
 
     const oldLv = state.profile.aiBrain.level;
@@ -343,7 +359,6 @@ export async function recordMissionOutcome({
       state.aiLabExperiments.length
     );
 
-    // Mark matching Daily Course step complete if applicable
     if (state.dailyCourse?.steps) {
       let changed = false;
       for (const st of state.dailyCourse.steps) {

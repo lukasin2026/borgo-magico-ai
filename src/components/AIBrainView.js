@@ -69,7 +69,7 @@ export function renderAIBrainView(rootEl) {
         </svg>
 
         <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:8px;">
-          <span class="badge badge-sky">🧩 ${escapeHtml(t('brainAlgosLabel'))}: ${brain.algorithmsTaughtCount}</span>
+          <span class="badge badge-sky">🧩 ${escapeHtml(t('brainAlgosLabel'))}: ${brain.lessonsTaughtCount ?? brain.algorithmsTaughtCount ?? 0}</span>
           <span class="badge badge-coral">🧪 ${escapeHtml(t('brainSamplesLabel'))}: ${brain.trainedExamplesCount}</span>
         </div>
       </div>

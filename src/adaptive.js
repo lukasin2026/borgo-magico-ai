@@ -1,48 +1,47 @@
 /**
  * Pure Adaptive Learning & Iteration Engine for Borgo Magico AI
- * - 25 granular Italian 3ª primaria math + coding + AI skill atoms
+ * - 24 granular Italian 3ª primaria math + AI skill atoms (zero coding, zero division)
  * - SM-2 spaced repetition + BKT-inspired mastery estimation
- * - Learning style fingerprint (visual / narrative / coding / experimental)
+ * - Learning style fingerprint (visual / narrative / calculation / experimental)
  * - Italian reading barrier vs math reasoning diagnosis
  * - Daily 3-step micro-course generator
  * - Custom Curriculum Pack validator + AI Iteration Packet exporter
  */
 
 export const SKILL_ATOM_DEFS = [
-  // Bakery (Calcolo, Tabelline, Cicli, Divisione con resto)
-  { atomId: 'tabelline_2_5', workshopId: 'bakery', defaultTier: 1, modality: 'coding', labelIt: 'Tabelline del 2, 3, 4, 5', labelZh: '2-5 乘法表' },
-  { atomId: 'tabelline_6_9', workshopId: 'bakery', defaultTier: 2, modality: 'coding', labelIt: 'Tabelline del 6, 7, 8, 9', labelZh: '6-9 乘法表' },
-  { atomId: 'tabellina_10_multipli', workshopId: 'bakery', defaultTier: 1, modality: 'visual', labelIt: 'Tabellina del 10 e multipli', labelZh: '10 的乘法与整十倍数' },
-  { atomId: 'cambio_add_sub', workshopId: 'bakery', defaultTier: 1, modality: 'visual', labelIt: 'Addizioni e sottrazioni con il cambio', labelZh: '进位加法与退位减法' },
-  { atomId: 'divisione_esatta', workshopId: 'bakery', defaultTier: 2, modality: 'visual', labelIt: 'Divisione come distribuzione esatta', labelZh: '平均分配（整除）' },
-  { atomId: 'divisione_con_resto', workshopId: 'bakery', defaultTier: 2, modality: 'coding', labelIt: 'Divisione con il resto', labelZh: '带余数除法' },
-  { atomId: 'ciclo_ripeti', workshopId: 'bakery', defaultTier: 1, modality: 'coding', labelIt: 'Cicli "Ripeti" come moltiplicazione', labelZh: '用“重复循环”理解乘法' },
+  // Bakery (Tabelline, Addizioni con cambio, Sottrazioni con prestito, Valore posizionale)
+  { atomId: 'tabelline_2_5', workshopId: 'bakery', defaultTier: 1, modality: 'calculation', labelIt: 'Tabelline del 2, 3, 4, 5', labelZh: '2-5 乘法表' },
+  { atomId: 'tabelline_6_9', workshopId: 'bakery', defaultTier: 2, modality: 'calculation', labelIt: 'Tabelline del 6, 7, 8, 9', labelZh: '6-9 乘法表' },
+  { atomId: 'tabellina_10_multipli', workshopId: 'bakery', defaultTier: 1, modality: 'calculation', labelIt: 'Tabellina del 10 e multipli', labelZh: '10 的乘法与整十倍数' },
+  { atomId: 'addizione_cambio', workshopId: 'bakery', defaultTier: 1, modality: 'calculation', labelIt: 'Addizioni con il cambio', labelZh: '进位加法心算' },
+  { atomId: 'sottrazione_cambio', workshopId: 'bakery', defaultTier: 2, modality: 'calculation', labelIt: 'Sottrazioni con il prestito', labelZh: '退位减法心算' },
+  { atomId: 'valore_posizionale', workshopId: 'bakery', defaultTier: 1, modality: 'visual', labelIt: 'Unità, decine e centinaia (h, da, u)', labelZh: '百、十、个位数的组成' },
 
   // Library (Problemi 1-2 passi & Logica)
-  { atomId: 'problemi_1_passo', workshopId: 'library', defaultTier: 1, modality: 'narrative', labelIt: 'Problemi a 1 operazione', labelZh: '一步文字应用题' },
-  { atomId: 'problemi_2_passi', workshopId: 'library', defaultTier: 2, modality: 'narrative', labelIt: 'Problemi a 2 passi', labelZh: '两步文字应用题' },
-  { atomId: 'lettura_dati_distrattori', workshopId: 'library', defaultTier: 3, modality: 'narrative', labelIt: 'Individuare dati utili e intrusi', labelZh: '筛选有效信息与干扰项' },
-  { atomId: 'sequenze_logiche', workshopId: 'library', defaultTier: 1, modality: 'experimental', labelIt: 'Regole nascoste e sequenze', labelZh: '规律推理与数字数列' },
-  { atomId: 'modello_a_barre', workshopId: 'library', defaultTier: 2, modality: 'visual', labelIt: 'Modello a barre per problemi', labelZh: '线段条形图拆解应用题' },
+  { atomId: 'problemi_1_passo', workshopId: 'library', defaultTier: 1, modality: 'narrative', labelIt: 'Problemi a 1 operazione (+, −, ×)', labelZh: '一步故事应用题' },
+  { atomId: 'problemi_2_passi', workshopId: 'library', defaultTier: 2, modality: 'narrative', labelIt: 'Problemi a 2 passi', labelZh: '两步故事应用题' },
+  { atomId: 'lettura_dati_distrattori', workshopId: 'library', defaultTier: 3, modality: 'narrative', labelIt: 'Individuare dati utili e intrusi', labelZh: '筛选故事里的有效与干扰信息' },
+  { atomId: 'sequenze_logiche', workshopId: 'library', defaultTier: 1, modality: 'experimental', labelIt: 'Regole nascoste e sequenze', labelZh: '魔法数列规律推理' },
+  { atomId: 'modello_a_barre', workshopId: 'library', defaultTier: 2, modality: 'visual', labelIt: 'Modello a barre per problemi', labelZh: '彩条图拆解应用题' },
 
-  // Garden (Geometria, Coordinate, Angoli, Simmetria)
-  { atomId: 'coordinate_griglia', workshopId: 'garden', defaultTier: 1, modality: 'coding', labelIt: 'Percorsi e coordinate sulla griglia', labelZh: '网格坐标与路径编程' },
-  { atomId: 'perimetro_poligoni', workshopId: 'garden', defaultTier: 2, modality: 'coding', labelIt: 'Perimetro dei poligoni', labelZh: '多边形周长计算' },
-  { atomId: 'simmetria_assiale', workshopId: 'garden', defaultTier: 2, modality: 'visual', labelIt: 'Simmetria speculare', labelZh: '轴对称图形映射' },
-  { atomId: 'angoli_retto_acuto_ottuso', workshopId: 'garden', defaultTier: 2, modality: 'experimental', labelIt: 'Angolo retto, acuto, ottuso', labelZh: '直角、锐角与钝角识别' },
-  { atomId: 'classificazione_poligoni', workshopId: 'garden', defaultTier: 1, modality: 'experimental', labelIt: 'Poligoni e lati (addestra l\'IA)', labelZh: '多边形边数分类（训练 AI）' },
+  // Garden (Geometria, Coordinate, Perimetro, Simmetria, Angoli & Poligoni AI)
+  { atomId: 'coordinate_griglia', workshopId: 'garden', defaultTier: 1, modality: 'visual', labelIt: 'Mappa e coordinate sul prato', labelZh: '花园坐标找宝藏' },
+  { atomId: 'perimetro_poligoni', workshopId: 'garden', defaultTier: 2, modality: 'calculation', labelIt: 'Perimetro dei poligoni', labelZh: '多边形周长计算' },
+  { atomId: 'simmetria_assiale', workshopId: 'garden', defaultTier: 2, modality: 'visual', labelIt: 'Simmetria speculare', labelZh: '轴对称镜面种花' },
+  { atomId: 'angoli_retto_acuto_ottuso', workshopId: 'garden', defaultTier: 2, modality: 'experimental', labelIt: 'Angolo retto, acuto, ottuso (Insegna all’IA)', labelZh: '直角、锐角与钝角（教 AI）' },
+  { atomId: 'classificazione_poligoni', workshopId: 'garden', defaultTier: 1, modality: 'experimental', labelIt: 'Poligoni e lati (Insegna all’IA)', labelZh: '多边形边数分类（教 AI）' },
 
-  // Market (Frazioni, Euro, Tempo & Misure)
-  { atomId: 'frazioni_unita', workshopId: 'market', defaultTier: 1, modality: 'visual', labelIt: 'Frazioni unitarie (1/2, 1/3, 1/4)', labelZh: '单位分数 (1/2, 1/3, 1/4)' },
+  // Market (Frazioni, Euro & Misure/Orologio)
+  { atomId: 'frazioni_unita', workshopId: 'market', defaultTier: 1, modality: 'visual', labelIt: 'Frazioni unitarie (1/2, 1/3, 1/4)', labelZh: '单位分数切披萨' },
   { atomId: 'frazioni_proprie', workshopId: 'market', defaultTier: 2, modality: 'visual', labelIt: 'Numeratore e denominatore', labelZh: '分子与分母概念' },
   { atomId: 'frazioni_equivalenti', workshopId: 'market', defaultTier: 3, modality: 'visual', labelIt: 'Frazioni equivalenti', labelZh: '等值分数探索' },
-  { atomId: 'euro_centesimi_resto', workshopId: 'market', defaultTier: 2, modality: 'coding', labelIt: 'Euro, centesimi e resto', labelZh: '欧元、欧分与购物找零' },
-  { atomId: 'orologio_misure', workshopId: 'market', defaultTier: 2, modality: 'visual', labelIt: 'Orologio e misure (m/cm, kg/g)', labelZh: '时钟时间与长度重量换算' },
+  { atomId: 'euro_centesimi_resto', workshopId: 'market', defaultTier: 2, modality: 'calculation', labelIt: 'Euro, centesimi e resto', labelZh: '欧元硬币与购物找零' },
+  { atomId: 'orologio_misure', workshopId: 'market', defaultTier: 2, modality: 'visual', labelIt: 'Orologio e misure (m/cm, kg/g)', labelZh: '时钟时间与生活计量' },
 
   // Curiosity Lab (Probabilità & Miniature ML Engine)
   { atomId: 'probabilita_certo_possibile', workshopId: 'lab', defaultTier: 1, modality: 'experimental', labelIt: 'Certo, possibile, impossibile', labelZh: '必然、可能与不可能' },
-  { atomId: 'frequenza_esperimenti', workshopId: 'lab', defaultTier: 2, modality: 'experimental', labelIt: 'Esperimenti e grafici di frequenza', labelZh: '概率抽样实验与频次柱状图' },
-  { atomId: 'ai_dati_e_bias', workshopId: 'lab', defaultTier: 1, modality: 'experimental', labelIt: 'Come impara l\'IA dai dati', labelZh: 'AI 如何从样本学习与发现数据偏差' }
+  { atomId: 'frequenza_esperimenti', workshopId: 'lab', defaultTier: 2, modality: 'experimental', labelIt: 'Esperimenti e grafici di frequenza', labelZh: '抽样实验与频次柱状图' },
+  { atomId: 'ai_dati_e_bias', workshopId: 'lab', defaultTier: 1, modality: 'experimental', labelIt: 'Come impara l’IA dai dati', labelZh: 'AI 如何从样本学习与发现偏差' }
 ];
 
 export const SKILL_ATOM_MAP = Object.fromEntries(SKILL_ATOM_DEFS.map((a) => [a.atomId, a]));
@@ -90,16 +89,15 @@ export function updateSkillAtomSM2(atom, event) {
 
   if (event.passed) {
     const cleanFirstTry = (event.attemptIndex || 1) === 1 && hintsUsed === 0;
-    const usedLoopBonus = event.blockAstSummary?.usedLoop ? 4 : 0;
     if (cleanFirstTry) {
       quality = 5;
-      masteryDelta = 22 + usedLoopBonus;
+      masteryDelta = 24;
     } else if (hintsUsed <= 1 && (event.attemptIndex || 1) <= 2) {
       quality = 4;
-      masteryDelta = 16 + usedLoopBonus;
+      masteryDelta = 17;
     } else {
       quality = 3;
-      masteryDelta = 11;
+      masteryDelta = 12;
     }
   } else {
     quality = (event.attemptIndex || 1) >= 3 ? 1 : 2;
@@ -120,7 +118,7 @@ export function updateSkillAtomSM2(atom, event) {
     sm2Reps += 1;
   } else {
     sm2Reps = 0;
-    sm2IntervalDays = 0.25; // Review again in ~6 hours
+    sm2IntervalDays = 0.25;
   }
 
   sm2Ease = Math.max(
@@ -134,7 +132,6 @@ export function updateSkillAtomSM2(atom, event) {
     errorCounts[event.errorTag] = (errorCounts[event.errorTag] || 0) + 1;
   }
 
-  // Adaptive tier inside atom
   let tier = prev.tier || 1;
   if (nextMastery >= 72) tier = 3;
   else if (nextMastery >= 38) tier = Math.max(tier, 2);
@@ -157,31 +154,36 @@ export function updateSkillAtomSM2(atom, event) {
   };
 }
 
+export function normalizeStyleWeights(raw) {
+  const base = {
+    visual: Number(raw?.visual ?? 0.25),
+    narrative: Number(raw?.narrative ?? 0.25),
+    calculation: Number(raw?.calculation ?? raw?.coding ?? 0.25),
+    experimental: Number(raw?.experimental ?? 0.25)
+  };
+  const sum = Object.values(base).reduce((a, b) => a + b, 0) || 1;
+  return {
+    visual: Number((base.visual / sum).toFixed(4)),
+    narrative: Number((base.narrative / sum).toFixed(4)),
+    calculation: Number((base.calculation / sum).toFixed(4)),
+    experimental: Number((base.experimental / sum).toFixed(4))
+  };
+}
+
 /**
- * Update Learning Style Fingerprint (visual / narrative / coding / experimental)
- * using Exponential Moving Average weighted by fluency and engagement.
+ * Update Learning Style Fingerprint (visual / narrative / calculation / experimental)
  */
 export function updateLearningStyleFingerprint(prevWeights, event) {
-  const weights = {
-    visual: 0.25,
-    narrative: 0.25,
-    coding: 0.25,
-    experimental: 0.25,
-    ...(prevWeights || {})
-  };
-  const modality = event.modality || SKILL_ATOM_MAP[event.atomId]?.modality || 'coding';
+  const weights = normalizeStyleWeights(prevWeights);
+  let modality = event.modality || SKILL_ATOM_MAP[event.atomId]?.modality || 'calculation';
+  if (modality === 'coding') modality = 'calculation';
   if (!(modality in weights)) return weights;
 
   const hints = event.scaffolding?.hintsUsed || 0;
   const fluencyScore = event.passed ? Math.max(0.04, 0.14 - hints * 0.03) : 0.01;
   weights[modality] += fluencyScore;
 
-  const total = Object.values(weights).reduce((s, v) => s + v, 0) || 1;
-  const normalized = {};
-  for (const [k, v] of Object.entries(weights)) {
-    normalized[k] = Number((v / total).toFixed(4));
-  }
-  return normalized;
+  return normalizeStyleWeights(weights);
 }
 
 /**
@@ -223,7 +225,6 @@ export function analyzeLanguageVsMath(events = [], atomsMap = {}) {
         mathByAtom[ev.atomId] = (mathByAtom[ev.atomId] || 0) + 1;
       }
     } else if (usedLangHelp && (ev.attemptIndex || 1) > 1) {
-      // Failed in Italian earlier, passed right after switching/enabling Chinese!
       languageBarrierEvents += 1;
       barrierByAtom[ev.atomId] = (barrierByAtom[ev.atomId] || 0) + 1;
     }
@@ -266,9 +267,6 @@ export function analyzeLanguageVsMath(events = [], atomsMap = {}) {
   };
 }
 
-/**
- * Compute adaptive workshop mastery, tier (1..3), and flow state (target 70-85% first-try).
- */
 export function computeWorkshopAdaptiveState(workshopId, atomsMap, recentEvents = []) {
   const wAtoms = Object.values(atomsMap).filter((a) => a.workshopId === workshopId);
   const mastery = wAtoms.length
@@ -325,11 +323,9 @@ export function generateDailyCourse({
   const nowMs = Date.now();
   const atoms = Object.values(atomsMap || {});
 
-  // Determine top preferred modality
-  const weights = profile?.styleWeights || { visual: 0.25, narrative: 0.25, coding: 0.25, experimental: 0.25 };
-  const preferredModality = Object.entries(weights).sort((a, b) => b[1] - a[1])[0]?.[0] || 'coding';
+  const weights = normalizeStyleWeights(profile?.styleWeights);
+  const preferredModality = Object.entries(weights).sort((a, b) => b[1] - a[1])[0]?.[0] || 'visual';
 
-  // Build combined mission pool (built-in + enabled curriculum packs)
   const enabledPacks = (packs || []).filter((p) => p.enabled !== false);
   const packMissions = enabledPacks.flatMap((p) =>
     (p.missions || []).map((m) => ({ ...m, packId: p.packId }))
@@ -355,14 +351,12 @@ export function generateDailyCourse({
     return pool[0] || { workshopId: workshopId || 'bakery', atomId, missionId: null };
   };
 
-  // Step 1: Review (most overdue practiced atom, or foundational tabelline_2_5)
   const practicedOverdue = atoms
     .filter((a) => a.lastPracticedAt && Date.parse(a.nextReviewAt || 0) <= nowMs)
     .sort((a, b) => Date.parse(a.nextReviewAt) - Date.parse(b.nextReviewAt));
   const reviewAtom = practicedOverdue[0] || atomsMap?.tabelline_2_5 || atoms[0];
   const reviewMission = pickMissionForAtom(reviewAtom.atomId, reviewAtom.workshopId, false);
 
-  // Step 2: Focus (prioritize parent-pinned focusWorkshops, enabled custom pack targets, and lowest mastery)
   const packAtomIds = new Set(packMissions.map((m) => m.atomId));
   let focusCandidates = atoms.filter((a) => a.atomId !== reviewAtom.atomId);
   if (focusWorkshops?.length) {
@@ -377,7 +371,6 @@ export function generateDailyCourse({
   const focusAtom = focusCandidates[0] || atomsMap?.problemi_1_passo || atoms[1] || reviewAtom;
   const focusMission = pickMissionForAtom(focusAtom.atomId, focusAtom.workshopId, true);
 
-  // Step 3: Curiosity (Lab / Garden / Market exploration matching curiosity & modality)
   const curiosityPool = atoms.filter(
     (a) =>
       a.atomId !== reviewAtom.atomId &&
@@ -447,9 +440,6 @@ export function generateDailyCourse({
 
 const VALID_WORKSHOPS = new Set(['bakery', 'library', 'garden', 'market', 'lab']);
 
-/**
- * Validate hot-imported Curriculum Pack JSON schema.
- */
 export function validateCurriculumPack(raw) {
   let obj = raw;
   if (typeof raw === 'string') {
@@ -502,11 +492,11 @@ export function validateCurriculumPack(raw) {
 }
 
 /**
- * Built-in downloadable/loadable sample custom pack demonstrating hot-import course iteration.
+ * Built-in downloadable/loadable sample custom pack (no coding, no division).
  */
 export const SAMPLE_BONUS_PACK = {
-  packId: 'autumn-adventure-pack-v1',
-  version: '1.0',
+  packId: 'autumn-adventure-pack-v2',
+  version: '2.0',
   titleIt: "Sfide d'Autunno — Corso Su Misura",
   titleZh: '秋季思维进阶拓展课包（示例定制包）',
   descriptionIt: '3 missioni speciali per allenare tabellina del 7, problemi a 2 passi e frazioni equivalenti.',
@@ -521,10 +511,12 @@ export const SAMPLE_BONUS_PACK = {
       kind: 'array',
       rows: 7,
       perRow: 6,
-      promptIt: 'Festa delle Castagne! Inforna 7 teglie da 6 biscotti alla cannella ciascuna.',
-      promptZh: '秋日板栗节！请帮小烤炉烤 7 盘肉桂饼干，每盘 6 块。',
-      hintIt: 'Usa "Ripeti 7 volte" con dentro "Inforna 6 biscotti"!',
-      hintZh: '把“烤 6 块饼干”放进“重复 7 次”积木里吧！'
+      answer: 42,
+      choices: [36, 42, 48, 49],
+      promptIt: 'Festa delle Castagne! Prepara 7 teglie da 6 biscotti alla cannella ciascuna (7 × 6). Quanti biscotti in tutto?',
+      promptZh: '秋日板栗节！小烤炉有 7 盘肉桂饼干，每盘 6 块（7 × 6），一共有几块饼干？',
+      hintIt: 'Sistema 7 teglie × 6 biscotti sul vassoio e conta: 6 × 6 = 36, poi +6 = 42!',
+      hintZh: '在烤盘调出 7 排 × 6 块看看：6 × 6 = 36，再加一盘 6 块就是 42！'
     },
     {
       missionId: 'pack_library_chestnuts',
@@ -532,13 +524,17 @@ export const SAMPLE_BONUS_PACK = {
       atomId: 'problemi_2_passi',
       tier: 2,
       kind: 'word_problem',
-      nums: [4, 8, 5],
-      ops: ['*', '-'],
+      clues: [4, 8, 5],
       answer: 27,
+      choices: [22, 27, 32, 37],
+      barParts: [
+        { labelIt: '4 cestini × 8', labelZh: '4 篮 × 8 颗', val: 32, color: '#F2A93B' },
+        { labelIt: 'Regalate (−5)', labelZh: '分给朋友 5 颗', val: -5, color: '#E6745E' }
+      ],
       promptIt: 'Lo scoiattolo raccoglie 4 cestini con 8 ghiande ciascuno, poi ne regala 5 agli amici. Quante ghiande restano?',
       promptZh: '小松鼠采了 4 篮橡果，每篮有 8 颗；接着分给朋友 5 颗。还剩几颗橡果？',
-      hintIt: 'Passo 1: 4 × 8. Passo 2: togli 5 dal risultato!',
-      hintZh: '第一步算 4 × 8，第二步从结果里减去 5！'
+      hintIt: 'Passo 1: 4 × 8 = 32. Passo 2: 32 − 5 = 27!',
+      hintZh: '第一步算 4 × 8 = 32，第二步再减去 5，就是 27 颗！'
     },
     {
       missionId: 'pack_market_equiv_half',
@@ -548,18 +544,16 @@ export const SAMPLE_BONUS_PACK = {
       kind: 'fraction',
       targetNumerator: 3,
       targetDenominator: 6,
-      equivalentTo: '1/2',
-      promptIt: 'Prepara mezza torta alle mele tagliandola in 6 fette uguali (3/6 = 1/2)!',
-      promptZh: '把苹果派切成 6 等份，拿走正好一半（3/6 = 1/2）！',
-      hintIt: 'Taglia in 6 fette, poi prendi 3 fette: metà torta!',
-      hintZh: '先切成 6 份，再拿走 3 份，就正好是一半！'
+      allowEquivalent: true,
+      requireDenominatorNot: 2,
+      promptIt: 'Prepara mezza torta alle mele tagliandola in 6 fette uguali e prendendo la metà (3/6 = 1/2)!',
+      promptZh: '把苹果派平均切成 6 份，再点选正好一半的份数（3/6 = 1/2）！',
+      hintIt: 'Scegli "6 fette" e poi clicca su 3 fette della torta: metà torta!',
+      hintZh: '先选切成 6 份，再点亮 3 块苹果派，正好是一半！'
     }
   ]
 };
 
-/**
- * Build structured JSON AI Iteration Packet for parents & AI curriculum tuning.
- */
 export function buildAIIterationPacket(snapshot) {
   const atoms = snapshot.skill_atoms || {};
   const events = snapshot.learning_events || [];
@@ -573,12 +567,12 @@ export function buildAIIterationPacket(snapshot) {
     .slice(0, 6);
 
   return {
-    schemaVersion: 'borgo-magico-iteration-v1',
+    schemaVersion: 'borgo-magico-iteration-v2',
     exportedAt: new Date().toISOString(),
     summary: {
       aiBrainLevel: profile.aiBrain?.level || 1,
       totalEvents: events.length,
-      styleWeights: profile.styleWeights,
+      styleWeights: normalizeStyleWeights(profile.styleWeights),
       languageVsMath: langDiag,
       weakestAtoms,
       topErrorDiagnoses: diagnoses.slice().sort((a, b) => b.count - a.count).slice(0, 8),
@@ -586,13 +580,10 @@ export function buildAIIterationPacket(snapshot) {
     },
     recentEventsSample: events.slice(0, 40),
     nextCourseGenerationPrompt:
-      'Basandoti su summary.weakestAtoms, summary.styleWeights e summary.languageVsMath, genera un JSON Curriculum Pack valido (con packId, titleIt, titleZh, missions[]) mirato alle prossime 2 settimane.'
+      'Basandoti su summary.weakestAtoms, summary.styleWeights e summary.languageVsMath, genera un JSON Curriculum Pack valido (con packId, titleIt, titleZh, missions[] senza divisioni) mirato alle prossime 2 settimane.'
   };
 }
 
-/**
- * Build readable Markdown diagnostic report for parents / Drive archive.
- */
 export function buildMarkdownDiagnosticReport(snapshot) {
   const packet = buildAIIterationPacket(snapshot);
   const s = packet.summary;
@@ -605,7 +596,7 @@ export function buildMarkdownDiagnosticReport(snapshot) {
     '## 1. 学习方式偏好画像 (Learning Style Fingerprint)',
     `- 视觉模型型 (Visual)：${Math.round((styles.visual || 0.25) * 100)}%`,
     `- 故事推理型 (Narrative)：${Math.round((styles.narrative || 0.25) * 100)}%`,
-    `- 动手编程型 (Coding)：${Math.round((styles.coding || 0.25) * 100)}%`,
+    `- 心算与规律型 (Calculation)：${Math.round((styles.calculation || 0.25) * 100)}%`,
     `- 实验探索型 (Experimental)：${Math.round((styles.experimental || 0.25) * 100)}%`,
     '',
     '## 2. 意大利语审题 vs 数学运算诊断',

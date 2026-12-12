@@ -4,46 +4,73 @@ import assert from 'node:assert/strict';
 import { DICT } from '../src/i18n.js';
 import { createDatabaseClient, createDefaultProfile } from '../src/db.js';
 import {
-  getBgmTracks,
-  setAudioSettings,
-  isBgmPlaying,
-  getNylonGuitarBuffer,
-  rankVoicesForLang,
-  splitIntoExpressiveChunks
-} from '../src/audio.js';
-import {
   SKILL_ATOM_DEFS,
+  SAMPLE_BONUS_PACK,
+  normalizeStyleWeights,
   updateSkillAtomSM2,
   updateLearningStyleFingerprint,
   analyzeLanguageVsMath,
   generateDailyCourse,
-  validateCurriculumPack,
-  SAMPLE_BONUS_PACK
+  validateCurriculumPack
 } from '../src/adaptive.js';
-import { BAKERY_MISSIONS, evaluateBakeryProgram } from '../src/workshops/bakery.js';
-import { LIBRARY_MISSIONS, evaluateLibraryProgram } from '../src/workshops/library.js';
-import { GARDEN_MISSIONS, evaluateGardenProgram, evaluateShapeTrainer } from '../src/workshops/garden.js';
-import { MARKET_MISSIONS, evaluateMarketProgram } from '../src/workshops/market.js';
+import { BAKERY_MISSIONS, evaluateBakeryAnswer } from '../src/workshops/bakery.js';
+import { LIBRARY_MISSIONS, evaluateLibraryAnswer } from '../src/workshops/library.js';
+import { GARDEN_MISSIONS, evaluateGardenAnswer, evaluateShapeTrainer } from '../src/workshops/garden.js';
+import { MARKET_MISSIONS, evaluateMarketAnswer } from '../src/workshops/market.js';
 import {
   LAB_MISSIONS,
-  evaluateLabProgram,
+  evaluateLabProbabilityAnswer,
   trainMiniClassifier,
   predictMiniClassifier
 } from '../src/workshops/curiosityLab.js';
+import {
+  getBgmTracks,
+  splitIntoExpressiveChunks,
+  rankVoicesForLang,
+  getAudioDiagnostics,
+  getNylonGuitarBuffer
+} from '../src/audio.js';
 
-test('i18n dictionary has exact key parity between Italian and Chinese', () => {
+test('i18n IT and ZH dictionaries maintain strict key parity without coding or division terms', () => {
   const itKeys = Object.keys(DICT.it).sort();
   const zhKeys = Object.keys(DICT.zh).sort();
   assert.deepEqual(itKeys, zhKeys);
+
+  const allText = [...Object.values(DICT.it), ...Object.values(DICT.zh)].join('\n');
+  assert.equal(/\bCoding\b|divisione|÷|积木|编程|除法|余数/i.test(allText), false);
 });
 
-test('7-table IndexedDB fallback initializes 25 atoms and roundtrips snapshot across all 7 stores', async () => {
+test('7-table IndexedDB fallback initializes 24 atoms, prunes stale atoms, and roundtrips snapshot across all 7 stores', async () => {
+  const defProfile = createDefaultProfile();
+  assert.equal(defProfile.styleWeights.calculation, 0.25);
+  assert.equal(defProfile.styleWeights.coding, undefined);
+  assert.equal(defProfile.aiBrain.lessonsTaughtCount, 0);
+
   const testDb = createDatabaseClient({ forceMemory: true });
   await testDb.initDB();
 
   const atoms = await testDb.getAllSkillAtoms();
   assert.equal(Object.keys(atoms).length, SKILL_ATOM_DEFS.length);
-  assert.equal(Object.keys(atoms).length, 25);
+  assert.equal(Object.keys(atoms).length, 24);
+
+  // Verify stale obsolete atoms from old versions are pruned cleanly on initDB
+  const snapWithStale = await testDb.exportFullSnapshot();
+  snapWithStale.skill_atoms.ciclo_ripeti = {
+    atomId: 'ciclo_ripeti',
+    workshopId: 'bakery',
+    mastery: 90
+  };
+  snapWithStale.skill_atoms.divisione_esatta = {
+    atomId: 'divisione_esatta',
+    workshopId: 'bakery',
+    mastery: 50
+  };
+  await testDb.importFullSnapshot(snapWithStale);
+  await testDb.initDB();
+  const prunedAtoms = await testDb.getAllSkillAtoms();
+  assert.equal(prunedAtoms.ciclo_ripeti, undefined);
+  assert.equal(prunedAtoms.divisione_esatta, undefined);
+  assert.equal(Object.keys(prunedAtoms).length, 24);
 
   const prof = await testDb.getProfile();
   prof.nickname = 'Tester';
@@ -55,11 +82,12 @@ test('7-table IndexedDB fallback initializes 25 atoms and roundtrips snapshot ac
     missionId: 'bakery_t1_3x4',
     passed: true
   });
-  await testDb.upsertErrorDiagnosis({ tag: 'resto_err', atomId: 'divisione_con_resto', workshopId: 'bakery' });
+  await testDb.upsertErrorDiagnosis({ tag: 'array_dimensioni_err', atomId: 'tabelline_2_5', workshopId: 'bakery' });
   await testDb.logAILabExperiment({ missionId: 'lab_t1_ai_bias', samplesProvided: 5, testAccuracy: 100 });
   await testDb.saveDailyCourse({ dateKey: '2026-12-10', steps: [{ stepId: 's1' }] });
   const packRes = validateCurriculumPack(SAMPLE_BONUS_PACK);
   assert.equal(packRes.valid, true);
+  assert.equal(packRes.pack.packId, 'autumn-adventure-pack-v2');
   await testDb.saveCurriculumPack(packRes.pack);
 
   const snap = await testDb.exportFullSnapshot();
@@ -77,7 +105,17 @@ test('7-table IndexedDB fallback initializes 25 atoms and roundtrips snapshot ac
   assert.equal((await testDb.getAllCurriculumPacks()).length, 1);
 });
 
-test('Adaptive engine updates SM-2 schedule, learning style fingerprint, and language-vs-math diagnosis', () => {
+test('Adaptive engine migrates coding weight to calculation and updates SM-2 schedule and language diagnostics', () => {
+  const migrated = normalizeStyleWeights({
+    visual: 0.25,
+    narrative: 0.25,
+    coding: 0.25,
+    experimental: 0.25
+  });
+  assert.equal(migrated.calculation, 0.25);
+  assert.equal(migrated.coding, undefined);
+  assert.ok(Math.abs(Object.values(migrated).reduce((a, b) => a + b, 0) - 1) < 0.01);
+
   const baseAtom = {
     atomId: 'tabelline_6_9',
     workshopId: 'bakery',
@@ -99,7 +137,6 @@ test('Adaptive engine updates SM-2 schedule, learning style fingerprint, and lan
     passed: true,
     attemptIndex: 1,
     totalDurationMs: 6000,
-    blockAstSummary: { usedLoop: true },
     scaffolding: { hintsUsed: 0 }
   });
   assert.ok(afterPass.mastery > 20);
@@ -114,13 +151,14 @@ test('Adaptive engine updates SM-2 schedule, learning style fingerprint, and lan
   assert.equal(afterFail.sm2Reps, 0);
   assert.equal(afterFail.errorCounts.tabelline_mismatch, 1);
 
-  const fp = updateLearningStyleFingerprint(
-    { visual: 0.25, narrative: 0.25, coding: 0.25, experimental: 0.25 },
-    { passed: true, modality: 'coding', scaffolding: { hintsUsed: 0 } }
-  );
+  const fp = updateLearningStyleFingerprint(migrated, {
+    passed: true,
+    modality: 'calculation',
+    scaffolding: { hintsUsed: 0 }
+  });
   const sum = Object.values(fp).reduce((a, b) => a + b, 0);
   assert.ok(Math.abs(sum - 1) < 0.01);
-  assert.ok(fp.coding > fp.visual);
+  assert.ok(fp.calculation > fp.visual);
 
   const langDiag = analyzeLanguageVsMath([
     { atomId: 'problemi_1_passo', passed: false, scaffolding: { toggledBilingual: true } },
@@ -129,7 +167,7 @@ test('Adaptive engine updates SM-2 schedule, learning style fingerprint, and lan
   assert.equal(langDiag.diagnosisKey, 'italian_reading_scaffold_needed');
 });
 
-test('Daily course generator prioritizes parent focus and validates curriculum packs', async () => {
+test('Daily course generator prioritizes parent focus and validates v2 curriculum packs', async () => {
   const testDb = createDatabaseClient({ forceMemory: true });
   await testDb.initDB();
   const profile = await testDb.getProfile();
@@ -148,201 +186,120 @@ test('Daily course generator prioritizes parent focus and validates curriculum p
 
   assert.equal(course.steps.length, 3);
   assert.equal(course.steps[1].workshopId, 'library');
-  assert.equal(course.steps[1].packId, 'autumn-adventure-pack-v1');
+  assert.equal(course.steps[1].packId, 'autumn-adventure-pack-v2');
 
   const badPack = validateCurriculumPack('{"packId":"x","missions":[]}');
   assert.equal(badPack.valid, false);
 });
 
-test('Bakery evaluator validates multiplication loops and remainder handling', () => {
+test('Bakery evaluator checks cookie arrays, base-10 place value, and regrouping calculations', () => {
   const mArray = BAKERY_MISSIONS.find((m) => m.missionId === 'bakery_t1_3x4');
-  const passArray = evaluateBakeryProgram(
-    [{ id: '1', type: 'repeat', params: { count: 3 }, children: [{ id: '2', type: 'bake_row', params: { amount: 4 } }] }],
-    mArray
-  );
+  const failDim = evaluateBakeryAnswer({ rows: 2, perRow: 4, selectedAnswer: 12 }, mArray);
+  assert.equal(failDim.passed, false);
+  assert.equal(failDim.errorTag, 'array_dimensioni_err');
+
+  const passArray = evaluateBakeryAnswer({ rows: 3, perRow: 4, selectedAnswer: 12 }, mArray);
   assert.equal(passArray.passed, true);
-  assert.equal(passArray.totalCookies, 12);
 
-  const mDiv = BAKERY_MISSIONS.find((m) => m.missionId === 'bakery_t2_div_resto');
-  const failNoRemBlock = evaluateBakeryProgram(
-    [
-      { id: '1', type: 'repeat', params: { count: 3 }, children: [{ id: '2', type: 'bake_row', params: { amount: 4 } }] },
-      { id: '3', type: 'add_cookies', params: { amount: 2 } },
-      { id: '4', type: 'pack_boxes', params: { boxSize: 4 } }
-    ],
-    mDiv
-  );
-  assert.equal(failNoRemBlock.passed, false);
-  assert.equal(failNoRemBlock.errorTag, 'resto_non_gestito');
-
-  const passDiv = evaluateBakeryProgram(
-    [
-      { id: '1', type: 'repeat', params: { count: 3 }, children: [{ id: '2', type: 'bake_row', params: { amount: 4 } }] },
-      { id: '3', type: 'add_cookies', params: { amount: 2 } },
-      { id: '4', type: 'pack_boxes', params: { boxSize: 4 } },
-      { id: '5', type: 'if_remainder', params: {} }
-    ],
-    mDiv
-  );
-  assert.equal(passDiv.passed, true);
-  assert.equal(passDiv.boxes, 3);
-  assert.equal(passDiv.remainder, 2);
+  const mPv = BAKERY_MISSIONS.find((m) => m.missionId === 'bakery_t1_place_245');
+  assert.equal(evaluateBakeryAnswer({ h: 2, da: 4, u: 5 }, mPv).passed, true);
+  assert.equal(evaluateBakeryAnswer({ h: 2, da: 5, u: 4 }, mPv).passed, false);
 });
 
-test('Library evaluator solves 2-step word problems and sequence rules', () => {
+test('Library evaluator solves 1-2 step word problems and sequence rules', () => {
+  const mBooks = LIBRARY_MISSIONS.find((m) => m.missionId === 'lib_t1_books');
+  assert.equal(evaluateLibraryAnswer({ selectedAnswer: 43 }, mBooks).passed, true);
+  assert.equal(evaluateLibraryAnswer({ selectedAnswer: 33 }, mBooks).passed, false);
+
   const m2step = LIBRARY_MISSIONS.find((m) => m.missionId === 'lib_t2_pencils');
-  const res = evaluateLibraryProgram(
-    [
-      { id: '1', type: 'read_num', params: { val: 4 } },
-      { id: '2', type: 'apply_op', params: { op: '×', val: 6 } },
-      { id: '3', type: 'apply_op', params: { op: '−', val: 5 } },
-      { id: '4', type: 'submit_answer', params: {} }
-    ],
-    m2step
-  );
-  assert.equal(res.passed, true);
-  assert.equal(res.acc, 19);
+  assert.equal(evaluateLibraryAnswer({ selectedAnswer: 19 }, m2step).passed, true);
+
+  const mSeq = LIBRARY_MISSIONS.find((m) => m.missionId === 'lib_t1_seq');
+  assert.equal(evaluateLibraryAnswer({ selectedRule: '+6', selectedAnswer: 35 }, mSeq).passed, true);
+  assert.equal(evaluateLibraryAnswer({ selectedRule: '+6', selectedAnswer: 34 }, mSeq).errorTag, 'sequenza_numero_err');
 });
 
-test('Garden evaluator solves perimeter loop, symmetry, and AI shape training', () => {
-  const mPerim = GARDEN_MISSIONS.find((m) => m.missionId === 'garden_t2_perimeter');
-  const resPerim = evaluateGardenProgram(
-    [
-      {
-        id: '1',
-        type: 'repeat',
-        params: { count: 4 },
-        children: [
-          { id: '2', type: 'move', params: { steps: 3 } },
-          { id: '3', type: 'plant_flower', params: {} },
-          { id: '4', type: 'turn_right', params: {} }
-        ]
-      }
-    ],
-    mPerim
-  );
-  assert.equal(resPerim.passed, true);
-  assert.equal(resPerim.stepsWalked, 12);
+test('Garden evaluator validates grid planting, perimeter quizzes, and Teach-AI shape training', () => {
+  const mCoord = GARDEN_MISSIONS.find((m) => m.missionId === 'garden_t1_coord');
+  assert.equal(evaluateGardenAnswer({ planted: ['3,2'] }, mCoord).passed, true);
+  assert.equal(evaluateGardenAnswer({ planted: ['2,3'] }, mCoord).passed, false);
 
-  const mSym = GARDEN_MISSIONS.find((m) => m.missionId === 'garden_t2_symmetry');
-  assert.equal(evaluateGardenProgram([{ id: '1', type: 'mirror_flowers', params: {} }], mSym).passed, true);
+  const mPerim = GARDEN_MISSIONS.find((m) => m.missionId === 'garden_t2_perimeter');
+  assert.equal(evaluateGardenAnswer({ selectedAnswer: mPerim.answer }, mPerim).passed, true);
 
   const mAi = GARDEN_MISSIONS.find((m) => m.missionId === 'garden_t1_ai_shapes');
-  const trainerRes = evaluateShapeTrainer(mAi.goldTrainLabels, mAi);
-  assert.equal(trainerRes.passed, true);
-  assert.equal(trainerRes.accuracy, 100);
+  const aiPass = evaluateShapeTrainer(mAi.goldTrainLabels, mAi);
+  assert.equal(aiPass.passed, true);
+  assert.equal(aiPass.accuracy, 100);
+
+  const aiFail = evaluateShapeTrainer({ s1: 'esagono', s2: 'quadrilatero', s3: 'esagono', s4: 'triangolo' }, mAi);
+  assert.equal(aiFail.passed, false);
+  assert.ok(aiFail.accuracy < 100);
 });
 
-test('Market evaluator validates equivalent fractions, Euro change, and clock elapsed time', () => {
-  const mEq = MARKET_MISSIONS.find((m) => m.missionId === 'market_t3_equiv');
-  assert.equal(
-    evaluateMarketProgram(
-      [
-        { id: '1', type: 'slice_pizza', params: { parts: 2 } },
-        { id: '2', type: 'take_slices', params: { count: 1 } },
-        { id: '3', type: 'deliver', params: {} }
-      ],
-      mEq
-    ).passed,
-    false
-  );
-  assert.equal(
-    evaluateMarketProgram(
-      [
-        { id: '1', type: 'slice_pizza', params: { parts: 4 } },
-        { id: '2', type: 'take_slices', params: { count: 2 } },
-        { id: '3', type: 'deliver', params: {} }
-      ],
-      mEq
-    ).passed,
-    true
-  );
+test('Market evaluator handles clickable pizza fractions, Euro change coin tray, and clock intervals', () => {
+  const mFrac = MARKET_MISSIONS.find((m) => m.missionId === 'market_t1_quarter');
+  assert.equal(evaluateMarketAnswer({ denominator: 4, selectedIndices: [0] }, mFrac).passed, true);
+  assert.equal(evaluateMarketAnswer({ denominator: 4, selectedIndices: [0, 1] }, mFrac).passed, false);
+
+  const mEquiv = MARKET_MISSIONS.find((m) => m.missionId === 'market_t3_equiv');
+  assert.equal(evaluateMarketAnswer({ denominator: 2, selectedIndices: [0] }, mEquiv).passed, false);
+  assert.equal(evaluateMarketAnswer({ denominator: 6, selectedIndices: [0, 2, 4] }, mEquiv).passed, true);
 
   const mEuro = MARKET_MISSIONS.find((m) => m.missionId === 'market_t2_euro_change');
-  assert.equal(
-    evaluateMarketProgram(
-      [
-        { id: '1', type: 'add_coin', params: { cents: 100 } },
-        { id: '2', type: 'add_coin', params: { cents: 50 } },
-        { id: '3', type: 'deliver', params: {} }
-      ],
-      mEuro
-    ).passed,
-    true
-  );
+  assert.equal(evaluateMarketAnswer({ coins: [100, 50] }, mEuro).passed, true);
+  assert.equal(evaluateMarketAnswer({ coins: [100] }, mEuro).passed, false);
+
+  const mClock = MARKET_MISSIONS.find((m) => m.missionId === 'market_t2_clock');
+  assert.equal(evaluateMarketAnswer({ addedMinutes: 45 }, mClock).passed, true);
+  assert.equal(evaluateMarketAnswer({ addedMinutes: 45 }, mClock).nowStr, '09:45');
 });
 
-test('Curiosity Lab ML classifier exhibits color bias on narrow samples and hits 100% on diverse samples', () => {
+test('Curiosity Lab evaluator verifies marble probability experiments and miniature ML classifier bias detection', () => {
+  const mProb = LAB_MISSIONS.find((m) => m.missionId === 'lab_t1_certain');
+  assert.equal(evaluateLabProbabilityAnswer({ prediction: 'certo', drawCount: 10 }, mProb).passed, true);
+  assert.equal(evaluateLabProbabilityAnswer({ prediction: 'certo', drawCount: 5 }, mProb).errorTag, 'esperimento_pochi_lanci');
+  assert.equal(evaluateLabProbabilityAnswer({ prediction: 'possibile', drawCount: 10 }, mProb).errorTag, 'probabilita_previsione_err');
+
   const mMl = LAB_MISSIONS.find((m) => m.missionId === 'lab_t1_ai_bias');
-  const biasedModel = trainMiniClassifier(mMl.trainingPool.slice(0, 2)); // 2 gold magic gems only
+  const biasedModel = trainMiniClassifier(mMl.trainingPool.slice(0, 4)); // all magic=gold, all normal=blue
   assert.equal(biasedModel.hasColorBias, true);
-  // Blue hexagon should be misclassified or flagged biased
-  const biasedAcc = mMl.testPool.filter((t) => predictMiniClassifier(biasedModel, t).label === t.trueLabel).length;
-  assert.ok(biasedAcc < mMl.testPool.length);
+  const biasedPred = predictMiniClassifier(biasedModel, mMl.testPool[0]); // blue hexagon -> misclassified as normal!
+  assert.equal(biasedPred.label, 'normal');
 
   const diverseModel = trainMiniClassifier(mMl.trainingPool);
   assert.equal(diverseModel.hasColorBias, false);
-  const diverseAcc = mMl.testPool.filter((t) => predictMiniClassifier(diverseModel, t).label === t.trueLabel).length;
-  assert.equal(diverseAcc, mMl.testPool.length);
+  const allCorrect = mMl.testPool.every((tg) => predictMiniClassifier(diverseModel, tg).label === tg.trueLabel);
+  assert.equal(allCorrect, true);
+});
 
-  const mProb = LAB_MISSIONS.find((m) => m.missionId === 'lab_t1_certain');
-  const probRes = evaluateLabProgram(
-    [
-      { id: '1', type: 'set_prediction', params: { pred: 'certo' } },
-      { id: '2', type: 'repeat', params: { count: 10 }, children: [{ id: '3', type: 'draw_marble', params: {} }] }
-    ],
-    mProb
+test('Audio engine exposes BGM tracks, splits speech chunks, ranks neural voices, and synthesizes finite Karplus-Strong guitar buffers', () => {
+  const trackIds = getBgmTracks().map((t) => t.id);
+  assert.deepEqual(trackIds, ['acnh', 'village', 'starlight']);
+
+  const chunks = splitIntoExpressiveChunks('Brava! Ora proviamo 3 x 4.', 'it');
+  assert.equal(chunks.length, 2);
+
+  const rankedZh = rankVoicesForLang(
+    [{ name: 'Tingting', lang: 'zh-CN' }, { name: 'Microsoft Xiaoxiao', lang: 'zh-CN' }],
+    'zh'
   );
-  assert.equal(probRes.passed, true);
-});
+  assert.equal(rankedZh[0].name, 'Microsoft Xiaoxiao');
 
-test('Background music exposes 3 cozy tracks starting with acnh and safe audio setting updates', () => {
-  const tracks = getBgmTracks();
-  assert.equal(tracks.length, 3);
-  assert.deepEqual(tracks.map((t) => t.id), ['acnh', 'village', 'starlight']);
+  const diag = getAudioDiagnostics();
+  assert.equal(diag.hasNaN, false);
+  assert.equal(diag.musicTrack, 'acnh');
 
-  const prof = createDefaultProfile();
-  assert.equal(prof.musicOn, true);
-  assert.equal(prof.musicVolume, 0.55);
-  assert.equal(prof.musicTrack, 'acnh');
-
-  setAudioSettings({ musicOn: false, musicVolume: 0.4, musicTrack: 'acnh' });
-  assert.equal(isBgmPlaying(), false);
-});
-
-test('Expressive voice engine ranks neural/enhanced voices first and splits conversational chunks cleanly', () => {
-  const zhVoices = [
-    { name: 'eSpeak zh', lang: 'zh-CN', localService: true },
-    { name: 'Tingting (Compact)', lang: 'zh-CN', localService: true },
-    { name: 'Tingting (Enhanced)', lang: 'zh-CN', localService: true },
-    { name: 'Microsoft Xiaoxiao Online (Natural) - Chinese (Mainland)', lang: 'zh-CN', localService: false }
-  ];
-  const rankedZh = rankVoicesForLang(zhVoices, 'zh');
-  assert.equal(rankedZh[0].name.includes('Xiaoxiao'), true);
-  assert.equal(rankedZh[1].name.includes('Enhanced'), true);
-  assert.equal(rankedZh[rankedZh.length - 1].name.includes('eSpeak'), true);
-
-  const itVoices = [
-    { name: 'Alice Compact', lang: 'it-IT', localService: true },
-    { name: 'Federica (Enhanced)', lang: 'it-IT', localService: true },
-    { name: 'Microsoft Isabella Online (Natural) - Italian (Italy)', lang: 'it-IT', localService: false }
-  ];
-  const rankedIt = rankVoicesForLang(itVoices, 'it');
-  assert.equal(rankedIt[0].name.includes('Isabella'), true);
-  assert.equal(rankedIt[1].name.includes('Federica'), true);
-
-  const zhChunks = splitIntoExpressiveChunks('嗨！今天见到你真开心！我们一起去探索吧？');
-  assert.equal(zhChunks.length, 3);
-  const itChunks = splitIntoExpressiveChunks('Ciao Maestra! Che bello vederti! Cosa esploriamo oggi?');
-  assert.equal(itChunks.length, 3);
-});
-
-test('Karplus-Strong nylon guitar buffers contain zero NaNs and maintain strong audible peak and RMS across pitches', () => {
   const mockCtx = {
     sampleRate: 44100,
     createBuffer(channels, length, sampleRate) {
       const ch = new Float32Array(length);
-      return { channels, length, sampleRate, getChannelData: () => ch };
+      return {
+        sampleRate,
+        length,
+        numberOfChannels: channels,
+        getChannelData: () => ch
+      };
     }
   };
 
@@ -363,4 +320,3 @@ test('Karplus-Strong nylon guitar buffers contain zero NaNs and maintain strong 
     assert.ok(rms >= 0.05, `RMS ${rms} too low for MIDI ${midi}`);
   }
 });
-

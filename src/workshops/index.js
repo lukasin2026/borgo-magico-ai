@@ -9,27 +9,24 @@ import {
 import { t, biText, getLang, pickSpeechText, escapeHtml } from '../i18n.js';
 import { speak, playSfx } from '../audio.js';
 import { renderPetDialogue } from '../components/PetAvatar.js';
-import { createBlockEditor } from '../components/BlockEditor.js';
 import { WORKSHOP_META } from '../components/TownMap.js';
 
-import { BAKERY_PALETTE, BAKERY_MISSIONS, evaluateBakeryProgram, renderBakeryStage } from './bakery.js';
-import { getLibraryPalette, LIBRARY_MISSIONS, evaluateLibraryProgram, renderLibraryStage } from './library.js';
+import { BAKERY_MISSIONS, evaluateBakeryAnswer, renderBakeryInteractive } from './bakery.js';
+import { LIBRARY_MISSIONS, evaluateLibraryAnswer, renderLibraryInteractive } from './library.js';
 import {
-  GARDEN_PALETTE,
   GARDEN_MISSIONS,
-  evaluateGardenProgram,
+  evaluateGardenAnswer,
   evaluateShapeTrainer,
-  renderGardenGridStage,
+  renderGardenInteractive,
   renderGardenShapeTrainerStage
 } from './garden.js';
-import { MARKET_PALETTE, MARKET_MISSIONS, evaluateMarketProgram, renderMarketStage } from './market.js';
+import { MARKET_MISSIONS, evaluateMarketAnswer, renderMarketInteractive } from './market.js';
 import {
-  LAB_PROB_PALETTE,
   LAB_MISSIONS,
-  evaluateLabProgram,
+  evaluateLabProbabilityAnswer,
   trainMiniClassifier,
   predictMiniClassifier,
-  renderLabProbabilityStage,
+  renderLabProbabilityInteractive,
   renderLabMlStage
 } from './curiosityLab.js';
 
@@ -80,7 +77,7 @@ function pickInitialMission(workshopId, requestedMissionId) {
   return tierMatch || pool[0];
 }
 
-function showCelebrationModal({ mission, rewards, onNext, onMap }) {
+function showCelebrationModal({ rewards, onNext, onMap }) {
   const modalRoot = document.getElementById('modal-root');
   if (!modalRoot) return;
   const petName = getPetName();
@@ -121,10 +118,6 @@ function showCelebrationModal({ mission, rewards, onNext, onMap }) {
   });
 }
 
-function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms));
-}
-
 export function renderWorkshopView(rootEl, workshopId, requestedMissionId = null) {
   const missions = getMissionsForWorkshop(workshopId);
   let mission = pickInitialMission(workshopId, requestedMissionId);
@@ -147,9 +140,9 @@ export function renderWorkshopView(rootEl, workshopId, requestedMissionId = null
   let petEmotion = 'curious';
   let petMsgIt = mission.promptIt;
   let petMsgZh = mission.promptZh;
-  let editorApi = null;
 
-  // Interactive trainer local state (for Garden Shape Trainer & Lab ML)
+  // Interactive per-mission state
+  let interactiveState = {};
   const shapeTrainerState = { assignments: {}, lastResult: null };
   const mlLabState = { selectedIds: ['g1', 'g2'], model: null, predictions: null };
 
@@ -206,6 +199,7 @@ export function renderWorkshopView(rootEl, workshopId, requestedMissionId = null
     petEmotion = 'curious';
     petMsgIt = mission.promptIt;
     petMsgZh = mission.promptZh;
+    interactiveState = {};
     shapeTrainerState.assignments = {};
     shapeTrainerState.lastResult = null;
     mlLabState.selectedIds = ['g1', 'g2'];
@@ -214,11 +208,19 @@ export function renderWorkshopView(rootEl, workshopId, requestedMissionId = null
     buildWorkshopBody();
   }
 
-  function buildWorkshopBody() {
-    const isInteractiveMl =
-      (workshopId === 'garden' && mission.kind === 'shape_trainer') ||
-      (workshopId === 'lab' && mission.kind === 'ml_gems');
+  function advanceToNextMissionModal(rewards) {
+    setTimeout(() => {
+      const idx = missions.findIndex((m) => m.missionId === mission.missionId);
+      const next = missions[(idx + 1) % missions.length];
+      showCelebrationModal({
+        rewards,
+        onNext: () => switchMission(next),
+        onMap: () => navigate('map')
+      });
+    }, 550);
+  }
 
+  function buildWorkshopBody() {
     shell.innerHTML = `
       <div class="workshop-topbar">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -238,26 +240,14 @@ export function renderWorkshopView(rootEl, workshopId, requestedMissionId = null
 
       <div id="ws-dialogue-slot"></div>
 
-      <div class="${isInteractiveMl ? '' : 'workshop-split'}">
+      <div>
         <section class="stage-panel">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
             <span class="badge badge-sky">${biText('Palcoscenico Interattivo', '互动魔法舞台', { inline: true })}</span>
-            ${
-              isInteractiveMl
-                ? `<button type="button" class="btn btn-honey btn-sm" id="ml-hint-btn">💡 ${escapeHtml(t('hintBtn'))}</button>`
-                : ''
-            }
+            <button type="button" class="btn btn-honey btn-sm" id="ws-hint-btn">💡 ${escapeHtml(t('hintBtn'))}</button>
           </div>
           <div id="ws-stage-canvas" class="stage-canvas-box"></div>
         </section>
-
-        ${
-          isInteractiveMl
-            ? ''
-            : `<section class="editor-panel">
-                <div id="ws-block-editor"></div>
-              </section>`
-        }
       </div>
     `;
 
@@ -270,10 +260,20 @@ export function renderWorkshopView(rootEl, workshopId, requestedMissionId = null
       });
     });
 
+    shell.querySelector('#ws-hint-btn')?.addEventListener('click', () => {
+      hintsUsed += 1;
+      playSfx('pop');
+      petEmotion = 'thinking';
+      petMsgIt = mission.hintIt || mission.promptIt;
+      petMsgZh = mission.hintZh || mission.promptZh;
+      renderDialogueSlot();
+      const sp = pickSpeechText(petMsgIt, petMsgZh);
+      speak(sp.text, sp.lang, { emotion: petEmotion });
+    });
+
     renderDialogueSlot();
 
     const stageEl = shell.querySelector('#ws-stage-canvas');
-    const editorEl = shell.querySelector('#ws-block-editor');
 
     // Interactive Mode 1: Garden Shape/Angle Trainer
     if (workshopId === 'garden' && mission.kind === 'shape_trainer') {
@@ -302,7 +302,11 @@ export function renderWorkshopView(rootEl, workshopId, requestedMissionId = null
               firstActionMs: firstActionMs ?? totalDurationMs,
               totalDurationMs,
               debugEdits,
-              blockAstSummary: { blockCount: Object.keys(shapeTrainerState.assignments).length, usedLoop: false, usedCondition: false, uniqueTypes: ['label_ai'] },
+              interactionSummary: {
+                actionCount: Object.keys(shapeTrainerState.assignments).length,
+                mode: 'shape_trainer',
+                usedVisualInteract: true
+              },
               scaffolding: { hintsUsed, ...activeLangTelemetry, ttsReplays },
               errorTag: evalRes.errorTag,
               trainedExamplesDelta: mission.trainingItems.length
@@ -323,16 +327,7 @@ export function renderWorkshopView(rootEl, workshopId, requestedMissionId = null
               petMsgZh = `太厉害了！${petName} 学会啦，测试准确率 100%！`;
               redrawShapeTrainer();
               renderDialogueSlot();
-              setTimeout(() => {
-                const idx = missions.findIndex((m) => m.missionId === mission.missionId);
-                const next = missions[(idx + 1) % missions.length];
-                showCelebrationModal({
-                  mission,
-                  rewards,
-                  onNext: () => switchMission(next),
-                  onMap: () => navigate('map')
-                });
-              }, 550);
+              advanceToNextMissionModal(rewards);
             } else {
               playSfx('gentleOops');
               attemptIndex += 1;
@@ -346,14 +341,6 @@ export function renderWorkshopView(rootEl, workshopId, requestedMissionId = null
         );
       };
       redrawShapeTrainer();
-      shell.querySelector('#ml-hint-btn')?.addEventListener('click', () => {
-        hintsUsed += 1;
-        playSfx('pop');
-        petEmotion = 'thinking';
-        petMsgIt = mission.hintIt;
-        petMsgZh = mission.hintZh;
-        renderDialogueSlot();
-      });
       return;
     }
 
@@ -407,7 +394,11 @@ export function renderWorkshopView(rootEl, workshopId, requestedMissionId = null
               firstActionMs: firstActionMs ?? totalDurationMs,
               totalDurationMs,
               debugEdits,
-              blockAstSummary: { blockCount: samples.length, usedLoop: false, usedCondition: true, uniqueTypes: ['ml_train'] },
+              interactionSummary: {
+                actionCount: samples.length,
+                mode: 'ml_gems',
+                usedVisualInteract: true
+              },
               scaffolding: { hintsUsed, ...activeLangTelemetry, ttsReplays },
               errorTag: passed ? null : model.hasColorBias ? 'ai_color_bias' : 'ai_underfit',
               trainedExamplesDelta: samples.length
@@ -420,16 +411,7 @@ export function renderWorkshopView(rootEl, workshopId, requestedMissionId = null
               petMsgZh = `太神奇了！给了不同颜色的丰富例子后，${petName} 摆脱了颜色偏见，测试拿了 100%！`;
               redrawMl();
               renderDialogueSlot();
-              setTimeout(() => {
-                const idx = missions.findIndex((m) => m.missionId === mission.missionId);
-                const next = missions[(idx + 1) % missions.length];
-                showCelebrationModal({
-                  mission,
-                  rewards,
-                  onNext: () => switchMission(next),
-                  onMap: () => navigate('map')
-                });
-              }, 700);
+              advanceToNextMissionModal(rewards);
             } else {
               playSfx('gentleOops');
               attemptIndex += 1;
@@ -443,113 +425,110 @@ export function renderWorkshopView(rootEl, workshopId, requestedMissionId = null
         );
       };
       redrawMl();
-      shell.querySelector('#ml-hint-btn')?.addEventListener('click', () => {
-        hintsUsed += 1;
-        playSfx('pop');
-        petEmotion = 'thinking';
-        petMsgIt = mission.hintIt;
-        petMsgZh = mission.hintZh;
-        renderDialogueSlot();
-      });
       return;
     }
 
-    // Standard Block-Coding Workshops
-    let palette = BAKERY_PALETTE;
-    let renderStageFn = renderBakeryStage;
-    let evaluateFn = evaluateBakeryProgram;
+    // Standard Direct Interactive Math & Probability Workshops
+    let renderInteractiveFn = renderBakeryInteractive;
+    let evaluateFn = evaluateBakeryAnswer;
 
     if (workshopId === 'library') {
-      palette = getLibraryPalette(mission);
-      renderStageFn = renderLibraryStage;
-      evaluateFn = evaluateLibraryProgram;
+      renderInteractiveFn = renderLibraryInteractive;
+      evaluateFn = evaluateLibraryAnswer;
     } else if (workshopId === 'garden') {
-      palette = GARDEN_PALETTE;
-      renderStageFn = renderGardenGridStage;
-      evaluateFn = evaluateGardenProgram;
+      renderInteractiveFn = renderGardenInteractive;
+      evaluateFn = evaluateGardenAnswer;
     } else if (workshopId === 'market') {
-      palette = MARKET_PALETTE;
-      renderStageFn = renderMarketStage;
-      evaluateFn = evaluateMarketProgram;
+      renderInteractiveFn = renderMarketInteractive;
+      evaluateFn = evaluateMarketAnswer;
     } else if (workshopId === 'lab') {
-      palette = LAB_PROB_PALETTE;
-      renderStageFn = renderLabProbabilityStage;
-      evaluateFn = evaluateLabProgram;
+      renderInteractiveFn = renderLabProbabilityInteractive;
+      evaluateFn = evaluateLabProbabilityAnswer;
     }
 
-    renderStageFn(stageEl, mission);
-
-    editorApi = createBlockEditor({
-      mountEl: editorEl,
-      palette,
-      initialProgram: [],
-      onEdit: () => noteAction(),
-      onHint: () => {
-        hintsUsed += 1;
-        petEmotion = 'thinking';
-        petMsgIt = mission.hintIt || mission.promptIt;
-        petMsgZh = mission.hintZh || mission.promptZh;
-        renderDialogueSlot();
-        const sp = pickSpeechText(petMsgIt, petMsgZh);
-        speak(sp.text, sp.lang, { emotion: petEmotion });
-      },
-      onRun: async (blocks, astSummary) => {
-        editorApi.setRunning(true);
-        const result = evaluateFn(blocks, mission);
-        const trace = result.trace || [];
-        const stepDelay = trace.length > 18 ? 70 : 210;
-
-        for (const step of trace) {
-          editorApi.highlightBlock(step.blockId);
-          renderStageFn(stageEl, mission, step);
-          playSfx('step');
-          await sleep(stepDelay);
+    async function handleInteractiveSubmit(arg) {
+      let result;
+      if (arg && typeof arg.passed === 'boolean') {
+        result = arg;
+      } else {
+        if (arg && typeof arg === 'object' && arg !== interactiveState) {
+          Object.assign(interactiveState, arg);
         }
+        result = evaluateFn(interactiveState, mission);
+      }
 
-        editorApi.setRunning(false);
+      const totalDurationMs = Math.max(1000, Date.now() - missionStartMs);
+      const rewards = await recordMissionOutcome({
+        workshopId,
+        missionId: mission.missionId,
+        atomId: mission.atomId,
+        tier: mission.tier || 1,
+        passed: result.passed,
+        attemptIndex,
+        firstActionMs: firstActionMs ?? totalDurationMs,
+        totalDurationMs,
+        debugEdits,
+        interactionSummary: {
+          actionCount: debugEdits,
+          mode: mission.kind || workshopId,
+          usedVisualInteract: true
+        },
+        scaffolding: { hintsUsed, ...activeLangTelemetry, ttsReplays },
+        errorTag: result.errorTag
+      });
 
-        const totalDurationMs = Math.max(1200, Date.now() - missionStartMs);
-        const rewards = await recordMissionOutcome({
-          workshopId,
-          missionId: mission.missionId,
-          atomId: mission.atomId,
-          tier: mission.tier || 1,
-          passed: result.passed,
-          attemptIndex,
-          firstActionMs: firstActionMs ?? totalDurationMs,
-          totalDurationMs,
-          debugEdits,
-          blockAstSummary: astSummary,
-          scaffolding: { hintsUsed, ...activeLangTelemetry, ttsReplays },
-          errorTag: result.errorTag
-        });
+      if (result.passed) {
+        playSfx('success');
+        petEmotion = 'proud';
+        petMsgIt = result.feedbackIt;
+        petMsgZh = result.feedbackZh;
+        renderDialogueSlot();
+        advanceToNextMissionModal(rewards);
+      } else {
+        playSfx('gentleOops');
+        attemptIndex += 1;
+        petEmotion = 'confused';
+        petMsgIt = result.feedbackIt;
+        petMsgZh = result.feedbackZh;
+        renderDialogueSlot();
+      }
+    }
 
-        if (result.passed) {
-          playSfx('success');
-          petEmotion = 'proud';
-          petMsgIt = result.feedbackIt;
-          petMsgZh = result.feedbackZh;
-          renderDialogueSlot();
-          setTimeout(() => {
-            const idx = missions.findIndex((m) => m.missionId === mission.missionId);
-            const next = missions[(idx + 1) % missions.length];
-            showCelebrationModal({
-              mission,
-              rewards,
-              onNext: () => switchMission(next),
-              onMap: () => navigate('map')
-            });
-          }, 550);
-        } else {
-          playSfx('gentleOops');
-          attemptIndex += 1;
-          petEmotion = 'confused';
-          petMsgIt = result.feedbackIt;
-          petMsgZh = result.feedbackZh;
-          renderDialogueSlot();
+    const redrawInteractive = () => {
+      const prevActive = document.activeElement;
+      const inStage = Boolean(prevActive && stageEl.contains(prevActive));
+      const activeTag = inStage ? prevActive.tagName : null;
+      const activeId = inStage ? prevActive.id : null;
+      const activeName = inStage ? prevActive.getAttribute('name') : null;
+
+      renderInteractiveFn(stageEl, mission, interactiveState, {
+        onUpdate: (patch) => {
+          noteAction();
+          playSfx('snap');
+          if (patch && typeof patch === 'object' && patch !== interactiveState) {
+            Object.assign(interactiveState, patch);
+          }
+          redrawInteractive();
+        },
+        onSubmit: (arg) => handleInteractiveSubmit(arg)
+      });
+
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') {
+        let target = null;
+        if (activeId) target = stageEl.querySelector(`#${CSS.escape(activeId)}`);
+        else if (activeName) target = stageEl.querySelector(`[name="${CSS.escape(activeName)}"]`);
+        else target = stageEl.querySelector('input, textarea');
+        if (target) {
+          target.focus();
+          if (typeof target.value === 'string' && target.setSelectionRange && target.type === 'text') {
+            const len = target.value.length;
+            target.setSelectionRange(len, len);
+          }
         }
       }
-    });
+    };
+
+    redrawInteractive();
   }
 
   buildWorkshopBody();

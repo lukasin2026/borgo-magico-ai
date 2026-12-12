@@ -1,51 +1,5 @@
 import { biText, escapeHtml } from '../i18n.js';
 
-export const BAKERY_PALETTE = [
-  {
-    type: 'repeat',
-    cat: 'loop',
-    isContainer: true,
-    labelIt: 'Ripeti {count} volte',
-    labelZh: '重复 {count} 次',
-    params: [{ key: 'count', default: 3, min: 2, max: 10 }]
-  },
-  {
-    type: 'bake_row',
-    cat: 'math',
-    labelIt: 'Inforna {amount} biscotti',
-    labelZh: '烤一盘 {amount} 块饼干',
-    params: [{ key: 'amount', default: 4, min: 1, max: 10 }]
-  },
-  {
-    type: 'add_cookies',
-    cat: 'math',
-    labelIt: 'Aggiungi +{amount}',
-    labelZh: '再加 +{amount} 块',
-    params: [{ key: 'amount', default: 2, min: 1, max: 20 }]
-  },
-  {
-    type: 'sub_cookies',
-    cat: 'math',
-    labelIt: 'Togli −{amount}',
-    labelZh: '减去 −{amount} 块',
-    params: [{ key: 'amount', default: 2, min: 1, max: 20 }]
-  },
-  {
-    type: 'pack_boxes',
-    cat: 'logic',
-    labelIt: 'Metti in scatole da {boxSize}',
-    labelZh: '装进每盒 {boxSize} 块的礼盒',
-    params: [{ key: 'boxSize', default: 4, min: 2, max: 10 }]
-  },
-  {
-    type: 'if_remainder',
-    cat: 'logic',
-    labelIt: 'Se c’è resto → metti nel piattino',
-    labelZh: '如果有余数 → 放进小碟子',
-    params: []
-  }
-];
-
 export const BAKERY_MISSIONS = [
   {
     missionId: 'bakery_t1_3x4',
@@ -55,35 +9,58 @@ export const BAKERY_MISSIONS = [
     kind: 'array',
     rows: 3,
     perRow: 4,
-    promptIt: 'Ordine mattutino! Prepara 3 teglie da 4 biscotti alla stella ciascuna (3 × 4).',
-    promptZh: '清晨订单！请烤 3 盘星星饼干，每盘 4 块（3 × 4）。',
-    hintIt: 'Metti "Inforna 4 biscotti" dentro "Ripeti 3 volte"!',
-    hintZh: '把“烤一盘 4 块饼干”拖进“重复 3 次”积木里！'
+    answer: 12,
+    choices: [9, 12, 14, 16],
+    promptIt: 'Ordine mattutino! Sistema sul vassoio 3 teglie da 4 biscotti ciascuna (3 × 4) e scegli il totale giusto!',
+    promptZh: '清晨订单！在烤盘里摆出 3 排、每排 4 块的星星饼干（3 × 4），再点选总块数！',
+    hintIt: 'Imposta 3 teglie e 4 biscotti per teglia: 4 + 4 + 4 = 12!',
+    hintZh: '把“排数”调到 3，“每排饼干”调到 4，数一数一共 4 + 4 + 4 = 12 块！'
   },
   {
     missionId: 'bakery_t1_4x5',
     workshopId: 'bakery',
-    atomId: 'ciclo_ripeti',
+    atomId: 'tabelline_2_5',
     tier: 1,
     kind: 'array',
     rows: 4,
     perRow: 5,
-    promptIt: 'Festa nel borgo! Inforna 4 file da 5 biscotti ciascuna usando un ciclo Ripeti.',
-    promptZh: '小镇派对！用“重复循环”积木烤出 4 排饼干，每排 5 块。',
-    hintIt: 'Ripeti 4 volte → Inforna 5 biscotti = 20 biscotti!',
-    hintZh: '重复 4 次 → 烤一盘 5 块，正好 20 块！'
+    answer: 20,
+    choices: [15, 18, 20, 25],
+    promptIt: 'Festa nel borgo! Sistema 4 teglie da 5 biscotti ciascuna (4 × 5) e trova il totale!',
+    promptZh: '小镇派对！摆出 4 排、每排 5 块饼干（4 × 5），并选出一共是多少块！',
+    hintIt: '4 file da 5 biscotti: conta per 5 → 5, 10, 15, 20!',
+    hintZh: '4 排每排 5 块，五个五个地数：5、10、15、20！'
   },
   {
-    missionId: 'bakery_t1_cambio',
+    missionId: 'bakery_t1_place_245',
     workshopId: 'bakery',
-    atomId: 'cambio_add_sub',
+    atomId: 'valore_posizionale',
     tier: 1,
-    kind: 'target_total',
-    target: 27,
-    promptIt: 'Il Sindaco chiede esattamente 27 biscotti: fai 2 teglie da 10 e poi aggiungi quelli che mancano!',
-    promptZh: '镇长订了整整 27 块饼干：先烤 2 盘 10 块的，再加上缺少的块数！',
-    hintIt: 'Ripeti 2 × 10 = 20, poi Aggiungi +7!',
-    hintZh: '重复 2 次 10 块 = 20，再加 +7 块！'
+    kind: 'place_value',
+    target: 245,
+    promptIt: 'Il forno magico chiede il numero 245! Componi Centinaia (h), Decine (da) e Unità (u).',
+    promptZh: '魔法烤炉需要数字 245！请用百位 (h)、十位 (da) 和个位 (u) 拼出这个数！',
+    hintIt: 'Nel 245 ci sono 2 centinaia (h), 4 decine (da) e 5 unità (u)!',
+    hintZh: '245 里有 2 个百 (h)、4 个十 (da) 和 5 个一 (u)！'
+  },
+  {
+    missionId: 'bakery_t1_add_cambio',
+    workshopId: 'bakery',
+    atomId: 'addizione_cambio',
+    tier: 1,
+    kind: 'add_sub',
+    expressionIt: '28 + 15 = ?',
+    expressionZh: '28 + 15 = ?',
+    visualGroups: [
+      { labelIt: 'Prima teglia', labelZh: '第一盘', val: 28, color: '#F2B84B' },
+      { labelIt: 'Aggiunti (+)', labelZh: '新烤 (+)', val: 15, color: '#5A9E6F' }
+    ],
+    answer: 43,
+    choices: [33, 41, 43, 53],
+    promptIt: 'Abbiamo 28 biscotti al miele e ne sforniamo altri 15. Quanti biscotti ci sono in tutto? (Attenta al cambio!)',
+    promptZh: '烤盘里已有 28 块蜂蜜饼干，又新烤了 15 块，一共多少块？（注意进位哦！）',
+    hintIt: '8 + 5 = 13 (scrivi 3 e riporti 1 decina!): 20 + 10 + 13 = 43!',
+    hintZh: '个位 8 + 5 = 13（满十进一），十位 2 + 1 + 1 = 4，合起来是 43！'
   },
   {
     missionId: 'bakery_t2_6x7',
@@ -93,233 +70,265 @@ export const BAKERY_MISSIONS = [
     kind: 'array',
     rows: 6,
     perRow: 7,
+    answer: 42,
+    choices: [36, 42, 48, 49],
     promptIt: 'Sfida della tabellina del 7! Prepara 6 teglie da 7 biscotti ciascuna (6 × 7).',
-    promptZh: '7 的乘法挑战！请烤 6 盘饼干，每盘 7 块（6 × 7）。',
-    hintIt: 'Ripeti 6 volte [Inforna 7 biscotti]. Quanto fa 6 × 7?',
-    hintZh: '用“重复 6 次”包住“烤一盘 7 块饼干”。'
+    promptZh: '7 的乘法表挑战！在烤盘摆出 6 排 × 7 块饼干（6 × 7），选出正确答案！',
+    hintIt: '6 × 7 = (5 × 7) + 7 = 35 + 7 = 42!',
+    hintZh: '先想 5 × 7 = 35，再加 1 个 7 就是 42 块！'
   },
   {
-    missionId: 'bakery_t2_div_exact',
+    missionId: 'bakery_t2_sub_prestito',
     workshopId: 'bakery',
-    atomId: 'divisione_esatta',
+    atomId: 'sottrazione_cambio',
     tier: 2,
-    kind: 'division',
-    targetCookies: 24,
-    boxSize: 6,
-    expectedBoxes: 4,
-    expectedRemainder: 0,
-    requireRemainderBlock: false,
-    promptIt: 'Prepara 24 biscotti (es. 4 × 6) e dividili esattamente in scatole da 6!',
-    promptZh: '先烤出 24 块饼干（例如 4 × 6），再装进每盒 6 块的礼盒里！',
-    hintIt: 'Prima inforna 24 biscotti, poi aggiungi "Metti in scatole da 6"!',
-    hintZh: '先烤够 24 块，再接上“装进每盒 6 块的礼盒”！'
+    kind: 'add_sub',
+    expressionIt: '42 − 17 = ?',
+    expressionZh: '42 − 17 = ?',
+    visualGroups: [
+      { labelIt: 'Biscotti pronti', labelZh: '原来一共', val: 42, color: '#56A0D3' },
+      { labelIt: 'Venduti (−)', labelZh: '卖出 (−)', val: -17, color: '#E6745E' }
+    ],
+    answer: 25,
+    choices: [15, 25, 29, 35],
+    promptIt: 'Ci sono 42 biscotti caldi e i clienti ne comprano 17. Quanti biscotti restano sul bancone?',
+    promptZh: '店里有 42 块热饼干，客人买走了 17 块，柜台上还剩多少块？（注意退位借十哦！）',
+    hintIt: 'Da 42 togli prima 10 (= 32), poi togli 7 (= 25)!',
+    hintZh: '42 先减 10 变成 32，再减 7 就是 25！'
   },
   {
-    missionId: 'bakery_t2_div_resto',
-    workshopId: 'bakery',
-    atomId: 'divisione_con_resto',
-    tier: 2,
-    kind: 'division',
-    targetCookies: 14,
-    boxSize: 4,
-    expectedBoxes: 3,
-    expectedRemainder: 2,
-    requireRemainderBlock: true,
-    promptIt: 'Inforna 14 biscotti (es. 3 × 4 + 2), impacchetta in scatole da 4 e metti il resto nel piattino!',
-    promptZh: '烤 14 块饼干（比如 3 × 4 + 2），装进每盒 4 块的礼盒，并把余数放进小碟子！',
-    hintIt: '14 ÷ 4 = 3 scatole e resto 2! Ricorda il blocco verde "Se c’è resto"!',
-    hintZh: '14 ÷ 4 = 3 盒余 2 块！别忘了接上绿色“如果有余数”积木！'
-  },
-  {
-    missionId: 'bakery_t3_10x',
+    missionId: 'bakery_t3_10x6_minus',
     workshopId: 'bakery',
     atomId: 'tabellina_10_multipli',
     tier: 3,
-    kind: 'target_total',
-    target: 54,
-    promptIt: 'Gran banchetto! Prepara 6 teglie da 10 biscotti e poi togli 6 biscotti per l’assaggio.',
-    promptZh: '盛大茶话会！先烤 6 盘每盘 10 块的饼干，再拿走 6 块留作试吃。',
-    hintIt: '6 × 10 = 60, poi Togli −6 → 54!',
-    hintZh: '6 × 10 = 60，然后“减去 −6”就是 54 块！'
-  },
-  {
-    missionId: 'bakery_t3_resto_hard',
-    workshopId: 'bakery',
-    atomId: 'divisione_con_resto',
-    tier: 3,
-    kind: 'division',
-    targetCookies: 29,
-    boxSize: 4,
-    expectedBoxes: 7,
-    expectedRemainder: 1,
-    requireRemainderBlock: true,
-    promptIt: 'Ordine da maestri! Prepara 29 biscotti (es. 4 × 7 + 1), impacchetta da 4 e salva il resto nel piattino.',
-    promptZh: '大师订单！做出 29 块饼干（如 4 × 7 + 1），每 4 块装一盒，把剩下的放小碟子！',
-    hintIt: '4 × 7 = 28, poi +1 = 29. 29 ÷ 4 = 7 scatole, resto 1!',
-    hintZh: '4 × 7 = 28 再 +1 = 29 块，29 ÷ 4 = 7 盒余 1 块！'
+    kind: 'add_sub',
+    expressionIt: '(6 × 10) − 6 = ?',
+    expressionZh: '(6 × 10) − 6 = ?',
+    visualGroups: [
+      { labelIt: '6 teglie da 10', labelZh: '6 盘 × 10 块', val: 60, color: '#F2B84B' },
+      { labelIt: 'Assaggio (−)', labelZh: '留作试吃 (−)', val: -6, color: '#E6745E' }
+    ],
+    answer: 54,
+    choices: [48, 54, 60, 66],
+    promptIt: 'Gran banchetto! Sforniamo 6 teglie da 10 biscotti e ne togliamo 6 per l’assaggio. Quanti ne restano?',
+    promptZh: '盛大茶话会！烤了 6 盘每盘 10 块的饼干，拿走 6 块留作试吃，还剩多少块？',
+    hintIt: '6 × 10 = 60, poi 60 − 6 = 54!',
+    hintZh: '先算 6 × 10 = 60，再算 60 − 6 = 54！'
   }
 ];
 
-export function evaluateBakeryProgram(blocks = [], mission) {
-  let totalCookies = 0;
-  const rows = [];
-  let boxSize = null;
-  let boxes = 0;
-  let remainder = 0;
-  let handledRemainder = false;
-  const trace = [];
-
-  function runList(list) {
-    for (const b of list) {
-      if (b.type === 'repeat') {
-        const n = Math.max(1, Number(b.params?.count) || 1);
-        for (let i = 0; i < n; i += 1) {
-          trace.push({ blockId: b.id, action: 'loop_tick', totalCookies, rows: rows.map((r) => [...r]), boxes, remainder, handledRemainder });
-          if (Array.isArray(b.children)) runList(b.children);
-        }
-      } else if (b.type === 'bake_row') {
-        const amt = Math.max(1, Number(b.params?.amount) || 1);
-        totalCookies += amt;
-        rows.push(Array(amt).fill('🍪'));
-        trace.push({ blockId: b.id, action: 'bake', totalCookies, rows: rows.map((r) => [...r]), boxes, remainder, handledRemainder });
-      } else if (b.type === 'add_cookies') {
-        const amt = Math.max(1, Number(b.params?.amount) || 1);
-        totalCookies += amt;
-        rows.push(Array(amt).fill('⭐'));
-        trace.push({ blockId: b.id, action: 'add', totalCookies, rows: rows.map((r) => [...r]), boxes, remainder, handledRemainder });
-      } else if (b.type === 'sub_cookies') {
-        const amt = Math.max(1, Number(b.params?.amount) || 1);
-        totalCookies = Math.max(0, totalCookies - amt);
-        let toRemove = amt;
-        while (toRemove > 0 && rows.length > 0) {
-          const last = rows[rows.length - 1];
-          if (last.length <= toRemove) {
-            toRemove -= last.length;
-            rows.pop();
-          } else {
-            last.splice(last.length - toRemove, toRemove);
-            toRemove = 0;
-          }
-        }
-        trace.push({ blockId: b.id, action: 'sub', totalCookies, rows: rows.map((r) => [...r]), boxes, remainder, handledRemainder });
-      } else if (b.type === 'pack_boxes') {
-        boxSize = Math.max(1, Number(b.params?.boxSize) || 1);
-        boxes = Math.floor(totalCookies / boxSize);
-        remainder = totalCookies % boxSize;
-        trace.push({ blockId: b.id, action: 'pack', totalCookies, rows: rows.map((r) => [...r]), boxes, remainder, handledRemainder });
-      } else if (b.type === 'if_remainder') {
-        if (boxSize !== null && remainder > 0) {
-          handledRemainder = true;
-        }
-        trace.push({ blockId: b.id, action: 'remainder', totalCookies, rows: rows.map((r) => [...r]), boxes, remainder, handledRemainder });
-      }
-    }
-  }
-
-  runList(blocks);
-
-  if (mission.kind === 'array') {
-    const target = mission.rows * mission.perRow;
-    const passed = totalCookies === target;
-    return {
-      passed,
-      totalCookies,
-      target,
-      boxes,
-      remainder,
-      trace,
-      errorTag: passed ? null : Math.abs(totalCookies - target) <= 2 ? 'calcolo_impreciso' : 'tabelline_mismatch',
-      feedbackIt: passed
-        ? `Perfetto! ${mission.rows} × ${mission.perRow} = ${target} biscotti dorati!`
-        : `Abbiamo preparato ${totalCookies} biscotti, ma l'ordine ne vuole ${target}. Controlliamo i numeri!`,
-      feedbackZh: passed
-        ? `太棒啦！${mission.rows} × ${mission.perRow} = ${target} 块香喷喷的饼干！`
-        : `现在做出了 ${totalCookies} 块饼干，但订单要 ${target} 块哦，我们一起检查一下积木数字！`
-    };
-  }
-
-  if (mission.kind === 'target_total') {
-    const passed = totalCookies === mission.target;
-    return {
-      passed,
-      totalCookies,
-      target: mission.target,
-      boxes,
-      remainder,
-      trace,
-      errorTag: passed ? null : 'cambio_calcolo_err',
-      feedbackIt: passed
-        ? `Fantastico! Esattamente ${mission.target} biscotti!`
-        : `Totale attuale: ${totalCookies} biscotti (obiettivo: ${mission.target}).`,
-      feedbackZh: passed
-        ? `太厉害了！不多不少正好 ${mission.target} 块饼干！`
-        : `当前总数是 ${totalCookies} 块，目标是 ${mission.target} 块哦。`
-    };
-  }
-
-  // division
-  const cookiesOk = totalCookies === mission.targetCookies;
-  const packOk = boxSize === mission.boxSize && boxes === mission.expectedBoxes && remainder === mission.expectedRemainder;
-  const remOk = !mission.requireRemainderBlock || handledRemainder;
-  const passed = cookiesOk && packOk && remOk;
-
-  let errorTag = null;
-  let feedbackIt = `Grande! ${totalCookies} ÷ ${mission.boxSize} = ${boxes} scatole` + (remainder ? ` con resto ${remainder}!` : '!');
-  let feedbackZh = `完美！${totalCookies} ÷ ${mission.boxSize} = ${boxes} 盒` + (remainder ? `，余 ${remainder} 块！` : '！');
-
-  if (!cookiesOk) {
-    errorTag = 'divisione_totale_err';
-    feedbackIt = `Prima servono esattamente ${mission.targetCookies} biscotti (ora sono ${totalCookies}).`;
-    feedbackZh = `第一步需要正好做出 ${mission.targetCookies} 块饼干（现在是 ${totalCookies} 块）。`;
-  } else if (!packOk) {
-    errorTag = 'divisione_scatola_err';
-    feedbackIt = `Usa "Metti in scatole da ${mission.boxSize}" per dividere i ${mission.targetCookies} biscotti!`;
-    feedbackZh = `别忘了用“装进每盒 ${mission.boxSize} 块的礼盒”来平均分配！`;
-  } else if (!remOk) {
-    errorTag = 'resto_non_gestito';
-    feedbackIt = `Avanza il resto di ${remainder}! Aggiungi il blocco "Se c'è resto → metti nel piattino".`;
-    feedbackZh = `多出了 ${remainder} 块余数！加上绿色“如果有余数 → 放进小碟子”积木吧。`;
-  }
-
-  return { passed, totalCookies, boxes, remainder, handledRemainder, trace, errorTag, feedbackIt, feedbackZh };
+function buildChoices(mission) {
+  if (Array.isArray(mission.choices) && mission.choices.length >= 2) return mission.choices;
+  const ans = Number(mission.answer ?? (mission.rows || 1) * (mission.perRow || 1));
+  const set = new Set([ans, Math.max(1, ans - 4), ans + 4, ans + 6]);
+  return [...set].sort((a, b) => a - b);
 }
 
-export function renderBakeryStage(stageEl, mission, snap = { totalCookies: 0, rows: [], boxes: 0, remainder: 0, handledRemainder: false }) {
-  const rowsHtml = (snap.rows || []).length
-    ? snap.rows
-        .map(
-          (r) =>
-            `<div class="cookie-row">${r.map((ic) => `<span class="cookie-item">${ic}</span>`).join('')}</div>`
-        )
-        .join('')
-    : `<div style="color:#735638;font-weight:700;text-align:center;padding:24px 8px;">🥐 In attesa della tua ricetta… / 等待小老师的烘焙指令…</div>`;
+export function evaluateBakeryAnswer(stateObj, mission) {
+  if (mission.kind === 'array') {
+    const expected = Number(mission.answer ?? mission.rows * mission.perRow);
+    const trayMatches =
+      Number(stateObj.rows) === Number(mission.rows) &&
+      Number(stateObj.perRow) === Number(mission.perRow);
+    const ansMatches = Number(stateObj.selectedAnswer) === expected;
 
-  const boxesHtml = snap.boxes > 0
-    ? Array(snap.boxes)
-        .fill(0)
-        .map(() => `<span class="badge badge-honey" style="font-size:1rem;padding:6px 12px;">🎁 ×${mission.boxSize || '?'}</span>`)
-        .join(' ')
-    : '';
-
-  stageEl.innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-      <span class="badge badge-honey">🍪 Totale: <strong>${snap.totalCookies || 0}</strong></span>
-      ${mission.kind === 'division' ? `<span class="badge badge-sage">🎁 ${snap.boxes || 0} scatole · 🍽️ Resto: ${snap.remainder || 0}</span>` : ''}
-    </div>
-    <div class="cookie-tray">${rowsHtml}</div>
-    ${
-      boxesHtml || snap.remainder > 0
-        ? `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            ${boxesHtml}
-            ${
-              snap.remainder > 0
-                ? `<span class="badge ${snap.handledRemainder ? 'badge-sage' : 'badge-coral'}" style="font-size:0.95rem;padding:6px 12px;">
-                    🍽️ ${biText('Piattino resto:', '余数小碟:', { inline: true })} ${'🍪'.repeat(snap.remainder)}
-                  </span>`
-                : ''
-            }
-          </div>`
-        : ''
+    if (!trayMatches) {
+      return {
+        passed: false,
+        errorTag: 'array_dimensioni_err',
+        feedbackIt: `Sistema prima il vassoio su ${mission.rows} teglie da ${mission.perRow} biscotti!`,
+        feedbackZh: `先用按钮把烤盘摆成 ${mission.rows} 排 × ${mission.perRow} 块哦！`
+      };
     }
+    return {
+      passed: ansMatches,
+      errorTag: ansMatches ? null : 'tabelline_mismatch',
+      feedbackIt: ansMatches
+        ? `Perfetto! ${mission.rows} × ${mission.perRow} = ${expected} biscotti dorati!`
+        : `Conta bene i biscotti sul vassoio: ${mission.rows} file da ${mission.perRow} fanno ${expected}!`,
+      feedbackZh: ansMatches
+        ? `太棒啦！${mission.rows} × ${mission.perRow} = ${expected} 块香喷喷的饼干！`
+        : `看看上面的烤盘再数一数：${mission.rows} 排 × ${mission.perRow} 块一共有多少块呢？`
+    };
+  }
+
+  if (mission.kind === 'place_value') {
+    const val = (Number(stateObj.h) || 0) * 100 + (Number(stateObj.da) || 0) * 10 + (Number(stateObj.u) || 0);
+    const passed = val === mission.target;
+    return {
+      passed,
+      errorTag: passed ? null : 'valore_posizionale_err',
+      feedbackIt: passed
+        ? `Bravissima! Hai composto esattamente ${mission.target}!`
+        : `Ora il tuo numero vale ${val}, ma il forno chiede ${mission.target}. Controlla h, da e u!`,
+      feedbackZh: passed
+        ? `太厉害了！百十个位拼出的正好是 ${mission.target}！`
+        : `你现在拼出的是 ${val}，目标数字是 ${mission.target}，检查一下百位、十位、个位吧！`
+    };
+  }
+
+  const passed = Number(stateObj.selectedAnswer) === Number(mission.answer);
+  return {
+    passed,
+    errorTag: passed ? null : mission.atomId === 'sottrazione_cambio' ? 'prestito_sottrazione_err' : 'cambio_calcolo_err',
+    feedbackIt: passed
+      ? `Fantastico! Risposta esatta: ${mission.answer} biscotti!`
+      : `Mmm… riprova con calma! Controlla bene il cambio tra decine e unità.`,
+    feedbackZh: passed
+      ? `心算小能手！正确答案就是 ${mission.answer} 块！`
+      : `差一点点哦，仔细算一下十位和个位的进位/退位再选一次！`
+  };
+}
+
+export function renderBakeryInteractive(containerEl, mission, stateObj, { onUpdate, onSubmit }) {
+  if (mission.kind === 'array') {
+    const rows = stateObj.rows ?? 2;
+    const perRow = stateObj.perRow ?? 2;
+    const choices = buildChoices(mission);
+
+    const rowsHtml = Array.from({ length: rows })
+      .map(
+        () =>
+          `<div class="cookie-row">${Array.from({ length: perRow })
+            .map(() => `<span class="cookie-item">🍪</span>`)
+            .join('')}</div>`
+      )
+      .join('');
+
+    containerEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:8px;background:var(--bg-card);padding:6px 12px;border-radius:14px;border:2px solid var(--border-sand);">
+          <strong>${biText('Teglie:', '排数:', { inline: true })}</strong>
+          <button type="button" class="btn btn-soft btn-sm" id="bk-row-minus" style="min-height:36px;padding:2px 12px;">−</button>
+          <span style="font-family:var(--font-display);font-size:1.15rem;min-width:24px;text-align:center;">${rows}</span>
+          <button type="button" class="btn btn-soft btn-sm" id="bk-row-plus" style="min-height:36px;padding:2px 12px;">+</button>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;background:var(--bg-card);padding:6px 12px;border-radius:14px;border:2px solid var(--border-sand);">
+          <strong>${biText('Biscotti / teglia:', '每排块数:', { inline: true })}</strong>
+          <button type="button" class="btn btn-soft btn-sm" id="bk-col-minus" style="min-height:36px;padding:2px 12px;">−</button>
+          <span style="font-family:var(--font-display);font-size:1.15rem;min-width:24px;text-align:center;">${perRow}</span>
+          <button type="button" class="btn btn-soft btn-sm" id="bk-col-plus" style="min-height:36px;padding:2px 12px;">+</button>
+        </div>
+
+        <span class="badge badge-honey" style="font-size:0.95rem;">${rows} × ${perRow}</span>
+      </div>
+
+      <div class="cookie-tray" style="margin-bottom:16px;">${rowsHtml}</div>
+
+      <div style="font-weight:800;margin-bottom:8px;">
+        👇 ${biText('Quanti biscotti sono in tutto?', '一共有多少块饼干？点选答案：', { inline: true })}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;">
+        ${choices
+          .map(
+            (c) => `
+            <button type="button" class="btn btn-honey" data-bk-choice="${c}" style="font-size:1.25rem;">
+              🍪 ${c}
+            </button>
+          `
+          )
+          .join('')}
+      </div>
+    `;
+
+    containerEl.querySelector('#bk-row-minus').addEventListener('click', () => onUpdate({ rows: Math.max(1, rows - 1) }));
+    containerEl.querySelector('#bk-row-plus').addEventListener('click', () => onUpdate({ rows: Math.min(10, rows + 1) }));
+    containerEl.querySelector('#bk-col-minus').addEventListener('click', () => onUpdate({ perRow: Math.max(1, perRow - 1) }));
+    containerEl.querySelector('#bk-col-plus').addEventListener('click', () => onUpdate({ perRow: Math.min(10, perRow + 1) }));
+    containerEl.querySelectorAll('[data-bk-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        onSubmit({ rows, perRow, selectedAnswer: Number(btn.getAttribute('data-bk-choice')) });
+      });
+    });
+    return;
+  }
+
+  if (mission.kind === 'place_value') {
+    const h = stateObj.h ?? 0;
+    const da = stateObj.da ?? 0;
+    const u = stateObj.u ?? 0;
+    const total = h * 100 + da * 10 + u;
+
+    const colCard = (key, title, badgeCol, val, icon) => `
+      <div class="gem-card" style="padding:14px;border-color:${badgeCol};">
+        <span class="badge" style="background:${badgeCol};color:#FFFDF9;">${escapeHtml(title)}</span>
+        <div style="font-size:1.4rem;min-height:34px;">${val > 0 ? icon.repeat(Math.min(9, val)) : '·'}</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button type="button" class="btn btn-soft btn-sm" data-pv-dec="${key}">−</button>
+          <span style="font-family:var(--font-display);font-size:1.5rem;min-width:26px;">${val}</span>
+          <button type="button" class="btn btn-soft btn-sm" data-pv-inc="${key}">+</button>
+        </div>
+      </div>
+    `;
+
+    containerEl.innerHTML = `
+      <div style="text-align:center;margin-bottom:12px;">
+        <span class="hud-pill" style="font-size:1.4rem;">🔢 ${biText('Numero attuale:', '当前数字:', { inline: true })} <strong>${total}</strong></span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px;">
+        ${colCard('h', 'h · Centinaia (100)', '#E6745E', h, '🟥')}
+        ${colCard('da', 'da · Decine (10)', '#56A0D3', da, '🟦')}
+        ${colCard('u', 'u · Unità (1)', '#D99B26', u, '🟡')}
+      </div>
+      <button type="button" class="btn btn-primary" id="bk-pv-submit" style="width:100%;">
+        🍪 ${biText('Inforna questo numero!', '确认数字并出炉！', { inline: true })}
+      </button>
+    `;
+
+    containerEl.querySelectorAll('[data-pv-dec]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const k = b.getAttribute('data-pv-dec');
+        onUpdate({ [k]: Math.max(0, (stateObj[k] ?? 0) - 1) });
+      });
+    });
+    containerEl.querySelectorAll('[data-pv-inc]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const k = b.getAttribute('data-pv-inc');
+        onUpdate({ [k]: Math.min(9, (stateObj[k] ?? 0) + 1) });
+      });
+    });
+    containerEl.querySelector('#bk-pv-submit').addEventListener('click', () => {
+      onSubmit({ h, da, u });
+    });
+    return;
+  }
+
+  // add_sub
+  const choices = buildChoices(mission);
+  containerEl.innerHTML = `
+    <div style="background:#FFF8EC;border:2px solid #E5CFA8;border-radius:16px;padding:16px;text-align:center;margin-bottom:14px;">
+      <div style="font-family:var(--font-display);font-size:1.75rem;margin-bottom:10px;">
+        ${escapeHtml(mission.expressionIt || '')}
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        ${(mission.visualGroups || [])
+          .map(
+            (g) => `
+            <span class="badge" style="background:${g.color};color:#FFFDF9;font-size:0.95rem;padding:6px 14px;">
+              ${biText(g.labelIt, g.labelZh, { inline: true })}: ${g.val}
+            </span>
+          `
+          )
+          .join('')}
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px;">
+      ${choices
+        .map(
+          (c) => `
+          <button type="button" class="btn btn-honey" data-bk-choice="${c}" style="font-size:1.25rem;">
+            🍪 ${c}
+          </button>
+        `
+        )
+        .join('')}
+    </div>
   `;
+
+  containerEl.querySelectorAll('[data-bk-choice]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      onSubmit({ selectedAnswer: Number(btn.getAttribute('data-bk-choice')) });
+    });
+  });
 }

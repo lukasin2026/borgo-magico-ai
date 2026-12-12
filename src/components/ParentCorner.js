@@ -123,7 +123,7 @@ export function renderParentCorner(rootEl) {
   const atoms = s.atoms || {};
   const events = s.recentEvents || [];
   const diagnoses = s.errorDiagnoses || [];
-  const styles = s.profile.styleWeights || { visual: 0.25, narrative: 0.25, coding: 0.25, experimental: 0.25 };
+  const styles = s.profile.styleWeights || { visual: 0.25, narrative: 0.25, calculation: 0.25, experimental: 0.25 };
   const langDiag = analyzeLanguageVsMath(events, atoms);
   const focusSet = new Set(s.profile.parentSettings?.focusWorkshops || []);
   const syncCfg = getSyncConfig();
@@ -162,7 +162,7 @@ export function renderParentCorner(rootEl) {
     const styleBars = [
       { key: 'visual', it: 'Modelli Visivi (Geometria/Frazioni)', zh: '视觉模型型', pct: Math.round((styles.visual || 0.25) * 100), col: 'var(--coral)' },
       { key: 'narrative', it: 'Storie e Logica (Problemi)', zh: '故事推理型', pct: Math.round((styles.narrative || 0.25) * 100), col: 'var(--sky)' },
-      { key: 'coding', it: 'Blocchi e Algoritmi (Coding)', zh: '动手编程型', pct: Math.round((styles.coding || 0.25) * 100), col: 'var(--honey-dark)' },
+      { key: 'calculation', it: 'Calcolo & Ritmo', zh: '心算与规律型', pct: Math.round((styles.calculation || 0.25) * 100), col: 'var(--honey-dark)' },
       { key: 'experimental', it: 'Esperimenti e Dati IA (Lab)', zh: '实验探索型', pct: Math.round((styles.experimental || 0.25) * 100), col: 'var(--lavender)' }
     ];
 

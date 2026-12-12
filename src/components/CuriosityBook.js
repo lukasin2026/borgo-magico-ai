@@ -13,22 +13,22 @@ export const CURIOSITY_CARDS = [
     bodyZh: 'AI 并不是魔法哦！它就像一位认真做笔记的小学徒，通过不断观察你给它的规则和例子，慢慢学会自己发现规律。'
   },
   {
-    id: 'loop-is-multiply',
-    icon: '🔁',
-    cat: 'Coding + Math',
-    titleIt: 'Un ciclo "Ripeti" è una Moltiplicazione!',
-    titleZh: '“重复循环”其实就是乘法！',
-    bodyIt: 'Quando scrivi Ripeti 4 volte [Inforna 6 biscotti], stai calcolando 4 × 6 = 24! I programmatori usano i cicli per non riscrivere sempre le stesse righe.',
-    bodyZh: '当你把“烤 6 块饼干”放进“重复 4 次”积木里，就是在算 4 × 6 = 24！程序员用循环，数学家用乘法，两件事其实是好朋友！'
+    id: 'array-multiply',
+    icon: '🍪',
+    cat: 'Math',
+    titleIt: 'I Biscotti in Fila: Schieramenti e Moltiplicazione!',
+    titleZh: '排队的小饼干：点阵与乘法秘密！',
+    bodyIt: 'Disporre 4 righe da 6 biscotti crea un rettangolo magico: puoi contare 4 × 6 = 24 oppure girare la teglia e fare 6 × 4 = 24. Stesso risultato!',
+    bodyZh: '把饼干排成 4 行、每行 6 块，就像整齐的点阵！不管横着数 4 × 6 还是竖着数 6 × 4，全都是 24 块，这就是乘法交换律！'
   },
   {
-    id: 'bug-is-friend',
-    icon: '🐞',
-    cat: 'Coding',
-    titleIt: 'Sbagliare si chiama "Debugging"!',
-    titleZh: '抓错字叫 Debug，它不可怕！',
-    bodyIt: 'Nel 1947 una vera falena entrò in un computer gigante: da allora ogni piccolo errore si chiama "Bug"! Trovarlo e sistemarlo ti rende una vera ingegnera.',
-    bodyZh: '1947 年一只小飞蛾钻进了老式电脑，大家就把程序小错误叫 Bug（小虫子）。发现错误并修改它的过程叫 Debug，这可是最酷的探索！'
+    id: 'mistake-is-superpower',
+    icon: '🌱',
+    cat: 'Growth & AI',
+    titleIt: 'Ogni Errore Fa Crescere il Cervello!',
+    titleZh: '每一次算错，都在帮大脑长出新树枝！',
+    bodyIt: 'Lo sapevi che quando scopri un errore e provi di nuovo, nel tuo cervello — proprio come in un’IA che si allena — si accendono nuovi collegamenti più forti?',
+    bodyZh: '你知道吗？当你发现自己算错了一步并重新思考时，你的大脑神经元和 AI 小模型一样，都会连出更聪明的新线路！'
   },
   {
     id: 'magic-nine',
@@ -40,13 +40,13 @@ export const CURIOSITY_CARDS = [
     bodyZh: '伸出 10 根手指！算 9 × 4 就弯下第 4 根手指：左边剩 3 根是十位，右边剩 6 根是个位，合起来正好是 36！而且 3+6=9 哦！'
   },
   {
-    id: 'division-remainder',
-    icon: '🍪',
+    id: 'place-value-magic',
+    icon: '🧱',
     cat: 'Math',
-    titleIt: 'Il mistero del Resto nella divisione',
-    titleZh: '除法里多出来的“余数”去哪了？',
-    bodyIt: 'Se dividi 14 biscotti in 4 scatole uguali, ogni scatola ne prende 3 e ne avanzano 2: quello è il RESTO! Nei programmi si controlla con "Se resto > 0".',
-    bodyZh: '14 块饼干放进每盒 4 块的礼盒里，能装 3 盒，还剩 2 块不够装满一盒，这就是“余数 (Resto)”！编程里可以用条件积木来处理它。'
+    titleIt: 'I Blocchi dei 10 e 100: Il Segreto delle Cifre!',
+    titleZh: '满十进一的魔法砖：百、十、个位密码！',
+    bodyIt: '10 unità formano 1 decina (da) e 10 decine formano 1 centinaio (h)! Con i blocchi base-10, anche le operazioni fino a 1.000 diventano un gioco.',
+    bodyZh: '10 颗小方糖合起来变成 1 根十位柱 (da)，10 根十位柱变成 1 块百位板 (h)！用魔法砖视角看千以内加减法，一眼就能看懂进退位！'
   },
   {
     id: 'bar-model',
@@ -54,17 +54,17 @@ export const CURIOSITY_CARDS = [
     cat: 'Math',
     titleIt: 'Disegnare i Problemi con le Barre',
     titleZh: '画一条小横条，应用题变简单！',
-    bodyIt: 'Quando una storia ha tanti numeri, disegna delle barre colorate per vedere le parti e il totale. Trasformare parole in immagini aiuta anche i robot a capire!',
+    bodyIt: 'Quando una storia ha tanti numeri, disegna delle barre colorate per vedere le parti e il totale. Trasformare parole in immagini aiuta a capire subito!',
     bodyZh: '文字应用题太长时，把它画成不同长度的彩条图，谁多谁少、先算哪一步，一眼就能看清！'
   },
   {
-    id: 'robot-grid',
+    id: 'treasure-map-grid',
     icon: '🧭',
-    cat: 'Geometry + Coding',
-    titleIt: 'Coordinate: la mappa segreta dei robot',
-    titleZh: '坐标网格：小机器人的导航地图',
+    cat: 'Geometry',
+    titleIt: 'Coordinate (X, Y): La Mappa del Tesoro!',
+    titleZh: '坐标 (X, Y)：小探索家的魔法藏宝图！',
     bodyIt: 'Ogni punto sul prato ha un indirizzo segreto (X, Y): prima cammini lungo l’asse orizzontale X, poi sali lungo l’asse verticale Y!',
-    bodyZh: '花园里的每一朵花都有秘密门牌号 (X, Y)：先横着走 X 步，再竖着走 Y 步，小狐狸和扫地机器人都是这样认路的！'
+    bodyZh: '花园里的每一朵花都有秘密门牌号 (X, Y)：先横着数 X 步，再竖着往上走 Y 格，全世界的地图都是这样定坐标的！'
   },
   {
     id: 'bee-hexagons',

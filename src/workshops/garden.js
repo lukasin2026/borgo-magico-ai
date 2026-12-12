@@ -1,77 +1,17 @@
 import { biText, getLang, escapeHtml } from '../i18n.js';
 
-export const GARDEN_PALETTE = [
-  {
-    type: 'move',
-    cat: 'geo',
-    labelIt: 'Avanza di {steps} passi',
-    labelZh: '向前走 {steps} 步',
-    params: [{ key: 'steps', default: 1, min: 1, max: 5 }]
-  },
-  {
-    type: 'turn_right',
-    cat: 'geo',
-    labelIt: 'Gira a Destra 90° ↻',
-    labelZh: '向右转 90° ↻',
-    params: []
-  },
-  {
-    type: 'turn_left',
-    cat: 'geo',
-    labelIt: 'Gira a Sinistra 90° ↺',
-    labelZh: '向左转 90° ↺',
-    params: []
-  },
-  {
-    type: 'repeat',
-    cat: 'loop',
-    isContainer: true,
-    labelIt: 'Ripeti {count} volte',
-    labelZh: '重复 {count} 次',
-    params: [{ key: 'count', default: 4, min: 2, max: 6 }]
-  },
-  {
-    type: 'plant_flower',
-    cat: 'logic',
-    labelIt: 'Pianta Fiore 🌸',
-    labelZh: '种一朵花 🌸',
-    params: []
-  },
-  {
-    type: 'goto_xy',
-    cat: 'geo',
-    labelIt: 'Vai a (X:{x}, Y:{y})',
-    labelZh: '跳到坐标 (X:{x}, Y:{y})',
-    params: [
-      { key: 'x', default: 3, min: 1, max: 6 },
-      { key: 'y', default: 3, min: 1, max: 6 }
-    ]
-  },
-  {
-    type: 'mirror_flowers',
-    cat: 'ai',
-    labelIt: 'Specchia i fiori (Simmetria)',
-    labelZh: '轴对称镜像复制花朵',
-    params: []
-  }
-];
-
 export const GARDEN_MISSIONS = [
   {
     missionId: 'garden_t1_coord',
     workshopId: 'garden',
     atomId: 'coordinate_griglia',
     tier: 1,
-    kind: 'grid',
-    goalType: 'plant_targets',
-    startX: 0,
-    startY: 0,
-    startDir: 0, // 0=Right,1=Down,2=Left,3=Up
-    targets: [{ x: 3, y: 2 }], // 0-indexed -> X=4, Y=3 in 1-indexed display
-    promptIt: 'Pianta un fiore esattamente sulla casella stellata (X:4, Y:3)!',
-    promptZh: '在有金色虚线标记的坐标点 (X:4, Y:3) 种上一朵花吧！',
-    hintIt: 'Puoi usare "Vai a (X:4, Y:3)" e poi "Pianta Fiore", oppure camminare passo dopo passo!',
-    hintZh: '可以用“跳到坐标 (X:4, Y:3)”再接“种一朵花”，也可以用前进+右转走过去！'
+    kind: 'grid_tap',
+    targets: [{ x: 3, y: 2 }], // 0-indexed -> displayed (X:4, Y:3)
+    promptIt: 'Trova la casella segreta (X:4, Y:3) sulla mappa del prato e toccala per piantare il fiore! 🌸',
+    promptZh: '在花园地图上找到坐标 (X:4, Y:3) 的位置，直接点一下种出一朵小花吧！🌸',
+    hintIt: 'Conta 4 colonne da sinistra (X=4) e scendi di 3 righe dall’alto (Y=3)!',
+    hintZh: '从左往右数第 4 列 (X=4)，从上往下数第 3 行 (Y=3)！'
   },
   {
     missionId: 'garden_t1_ai_shapes',
@@ -81,10 +21,10 @@ export const GARDEN_MISSIONS = [
     kind: 'shape_trainer',
     topic: 'polygons',
     trainingItems: [
-      { id: 's1', sides: 3, angle: 60, svg: 'triangle', labelIt: 'Triangolo (3 lati)', labelZh: '三角形 (3条边)' },
-      { id: 's2', sides: 4, angle: 90, svg: 'square', labelIt: 'Quadrilatero (4 lati)', labelZh: '四边形 (4条边)' },
-      { id: 's3', sides: 6, angle: 120, svg: 'hexagon', labelIt: 'Esagono (6 lati)', labelZh: '六边形 (6条边)' },
-      { id: 's4', sides: 3, angle: 45, svg: 'triangle_tall', labelIt: 'Triangolo (3 lati)', labelZh: '三角形 (3条边)' }
+      { id: 's1', sides: 3, angle: 60, svg: 'triangle', labelIt: '3 lati / 3条边' },
+      { id: 's2', sides: 4, angle: 90, svg: 'square', labelIt: '4 lati / 4条边' },
+      { id: 's3', sides: 6, angle: 120, svg: 'hexagon', labelIt: '6 lati / 6条边' },
+      { id: 's4', sides: 3, angle: 45, svg: 'triangle_tall', labelIt: '3 lati / 3条边' }
     ],
     labels: [
       { value: 'triangolo', labelIt: 'Triangolo (3 lati)', labelZh: '三角形 (3条边)' },
@@ -96,51 +36,39 @@ export const GARDEN_MISSIONS = [
       { id: 't1', sides: 3, angle: 60, svg: 'triangle', trueLabel: 'triangolo' },
       { id: 't2', sides: 6, angle: 120, svg: 'hexagon', trueLabel: 'esagono' }
     ],
-    promptIt: 'Insegna al tuo amico AI i poligoni! Etichetta gli esempi di allenamento e poi premi "Metti alla prova l’IA".',
-    promptZh: '教 AI 小伙伴认识多边形！先给下面几张样本贴上标签，再点“测试 AI”看它学会了没有！',
-    hintIt: 'Conta bene i lati di ogni figura: 3 = Triangolo, 4 = Quadrilatero, 6 = Esagono.',
-    hintZh: '数一数每张图形有几条边：3 条=三角形，4 条=四边形，6 条=六边形。'
+    promptIt: 'Insegna al tuo amico AI i poligoni! Etichetta gli esempi qui sotto e poi mettilo alla prova!',
+    promptZh: '教 AI 小伙伴认识多边形！给下面 4 张图形贴上正确的名字标签，再让它参加小测验！',
+    hintIt: 'Conta i lati di ogni figura: 3 = Triangolo, 4 = Quadrilatero, 6 = Esagono.',
+    hintZh: '数一数每个图形有几条边：3 条=三角形，4 条=四边形，6 条=六边形。'
   },
   {
     missionId: 'garden_t2_perimeter',
     workshopId: 'garden',
     atomId: 'perimetro_poligoni',
     tier: 2,
-    kind: 'grid',
-    goalType: 'perimeter',
-    startX: 1,
-    startY: 1,
-    startDir: 0,
-    expectedPerimeter: 12,
-    minFlowers: 4,
-    targets: [
-      { x: 4, y: 1 },
-      { x: 4, y: 4 },
-      { x: 1, y: 4 },
-      { x: 1, y: 1 }
-    ],
-    promptIt: 'Disegna un’aiuola quadrata di lato 3 (Perimetro = 12)! Usa Ripeti 4 volte [Avanza 3, Pianta Fiore, Gira Destra 90°].',
-    promptZh: '用花朵围出一个边长 3 步的正方形花坛（周长 = 12）！用“重复 4 次”循环最酷啦。',
-    hintIt: 'Ripeti 4 volte → Avanza 3 → Pianta Fiore → Gira a Destra 90°!',
-    hintZh: '放进“重复 4 次”里：向前走 3 步 → 种一朵花 → 向右转 90°！'
+    kind: 'perimeter_quiz',
+    sideLabel: '3 m',
+    sidesCount: 4,
+    answer: 12,
+    choices: [6, 9, 12, 16],
+    promptIt: 'Guarda l’aiuola quadrata: ogni lato misura 3 metri. Quanto misura tutto il PERIMETRO intorno all’aiuola?',
+    promptZh: '看这块正方形花坛：每条边长都是 3 米，绕花坛一圈的周长（Perimetro）是多少米？',
+    hintIt: 'Il perimetro è la somma di tutti i 4 lati: 3 + 3 + 3 + 3 = 12 metri!',
+    hintZh: '周长就是把 4 条边加起来：3 + 3 + 3 + 3 = 12 米！'
   },
   {
     missionId: 'garden_t2_symmetry',
     workshopId: 'garden',
     atomId: 'simmetria_assiale',
     tier: 2,
-    kind: 'grid',
-    goalType: 'symmetry',
+    kind: 'grid_tap',
     showSymmetryAxis: true,
-    startX: 0,
-    startY: 0,
-    startDir: 0,
     initialFlowers: [{ x: 1, y: 1 }, { x: 0, y: 3 }],
     targets: [{ x: 4, y: 1 }, { x: 5, y: 3 }],
-    promptIt: 'Guarda l’asse viola al centro! Usa "Specchia i fiori" oppure pianta le copie simmetriche a destra.',
-    promptZh: '看花园中间的紫色对称轴！用“轴对称镜像复制花朵”积木，或自己跳到对称位置种花！',
-    hintIt: 'Basta il blocco rosa "Specchia i fiori (Simmetria)"!',
-    hintZh: '直接使用粉色“轴对称镜像复制花朵”积木试试看！'
+    promptIt: 'Specchio magico! Tocca le due caselle a destra dell’asse viola per copiare in modo simmetrico le margherite a sinistra!',
+    promptZh: '魔法照镜子！看紫色对称轴左边的两朵雏菊，请在右边对称的位置点出两朵小花！',
+    hintIt: 'La distanza dall’asse viola deve essere uguale a destra: (X:5, Y:2) e (X:6, Y:4)!',
+    hintZh: '距离紫色中线一样远：点在 (X:5, Y:2) 和 (X:6, Y:4) 两格！'
   },
   {
     missionId: 'garden_t3_angles_ai',
@@ -151,9 +79,9 @@ export const GARDEN_MISSIONS = [
     topic: 'angles',
     trainingItems: [
       { id: 'a1', sides: 2, angle: 90, svg: 'angle_right', labelIt: '90° (Angolo Retto)' },
-      { id: 'a2', sides: 2, angle: 45, svg: 'angle_acute', labelIt: '45° (Minore di 90°)' },
-      { id: 'a3', sides: 2, angle: 130, svg: 'angle_obtuse', labelIt: '130° (Maggiore di 90°)' },
-      { id: 'a4', sides: 2, angle: 35, svg: 'angle_acute', labelIt: '35° (Minore di 90°)' }
+      { id: 'a2', sides: 2, angle: 45, svg: 'angle_acute', labelIt: '45° (< 90°)' },
+      { id: 'a3', sides: 2, angle: 130, svg: 'angle_obtuse', labelIt: '130° (> 90°)' },
+      { id: 'a4', sides: 2, angle: 35, svg: 'angle_acute', labelIt: '35° (< 90°)' }
     ],
     labels: [
       { value: 'retto', labelIt: 'Retto (= 90°)', labelZh: '直角 (= 90°)' },
@@ -172,112 +100,40 @@ export const GARDEN_MISSIONS = [
   }
 ];
 
-const DX = [1, 0, -1, 0];
-const DY = [0, 1, 0, -1];
-const DIR_ARROWS = ['➡️', '⬇️', '⬅️', '⬆️'];
-
-export function evaluateGardenProgram(blocks = [], mission) {
-  let x = mission.startX ?? 0;
-  let y = mission.startY ?? 0;
-  let dir = mission.startDir ?? 0;
-  let stepsWalked = 0;
-  const flowers = new Map();
-  for (const f of mission.initialFlowers || []) {
-    flowers.set(`${f.x},${f.y}`, '🌼');
-  }
-  const trace = [];
-
-  const snapState = () => ({
-    x,
-    y,
-    dir,
-    stepsWalked,
-    flowers: Array.from(flowers.entries()).map(([k, icon]) => {
-      const [fx, fy] = k.split(',').map(Number);
-      return { x: fx, y: fy, icon };
-    })
-  });
-
-  function runList(list) {
-    for (const b of list) {
-      if (b.type === 'repeat') {
-        const n = Math.max(1, Number(b.params?.count) || 1);
-        for (let i = 0; i < n; i += 1) {
-          trace.push({ blockId: b.id, ...snapState() });
-          if (Array.isArray(b.children)) runList(b.children);
-        }
-      } else if (b.type === 'move') {
-        const s = Math.max(1, Number(b.params?.steps) || 1);
-        for (let i = 0; i < s; i += 1) {
-          const nx = x + DX[dir];
-          const ny = y + DY[dir];
-          if (nx >= 0 && nx <= 5 && ny >= 0 && ny <= 5) {
-            x = nx;
-            y = ny;
-            stepsWalked += 1;
-          }
-          trace.push({ blockId: b.id, ...snapState() });
-        }
-      } else if (b.type === 'turn_right') {
-        dir = (dir + 1) % 4;
-        trace.push({ blockId: b.id, ...snapState() });
-      } else if (b.type === 'turn_left') {
-        dir = (dir + 3) % 4;
-        trace.push({ blockId: b.id, ...snapState() });
-      } else if (b.type === 'plant_flower') {
-        flowers.set(`${x},${y}`, '🌸');
-        trace.push({ blockId: b.id, ...snapState() });
-      } else if (b.type === 'goto_xy') {
-        const tx = Math.max(1, Math.min(6, Number(b.params?.x) || 1)) - 1;
-        const ty = Math.max(1, Math.min(6, Number(b.params?.y) || 1)) - 1;
-        x = tx;
-        y = ty;
-        trace.push({ blockId: b.id, ...snapState() });
-      } else if (b.type === 'mirror_flowers') {
-        const current = [...flowers.entries()];
-        for (const [k] of current) {
-          const [fx, fy] = k.split(',').map(Number);
-          flowers.set(`${5 - fx},${fy}`, '🌸');
-        }
-        trace.push({ blockId: b.id, ...snapState() });
-      }
-    }
-  }
-
-  runList(blocks);
-
-  const targetsHit = (mission.targets || []).every((t) => flowers.has(`${t.x},${t.y}`));
-
-  if (mission.goalType === 'perimeter') {
-    const passed = targetsHit && stepsWalked === mission.expectedPerimeter && flowers.size >= (mission.minFlowers || 4);
+export function evaluateGardenAnswer(stateObj, mission) {
+  if (mission.kind === 'perimeter_quiz') {
+    const passed = Number(stateObj.selectedAnswer) === Number(mission.answer);
     return {
       passed,
-      stepsWalked,
-      flowersCount: flowers.size,
-      trace,
-      errorTag: passed ? null : 'perimetro_passi_err',
+      errorTag: passed ? null : 'perimetro_somma_err',
       feedbackIt: passed
-        ? `Meraviglioso! Aiuola completata con Perimetro = ${stepsWalked} passi!`
-        : `Passi percorsi: ${stepsWalked} (obiettivo perimetro: ${mission.expectedPerimeter}) e fiori sulle punte!`,
+        ? `Perfetto! Il perimetro del quadrato è 3 + 3 + 3 + 3 = ${mission.answer} metri!`
+        : 'Somma tutti i 4 lati dell’aiuola quadrata (3 + 3 + 3 + 3)!',
       feedbackZh: passed
-        ? `太漂亮了！正方形花坛周长正好 = ${stepsWalked} 步！`
-        : `目前走了 ${stepsWalked} 步（目标周长 ${mission.expectedPerimeter} 步），记得把 4 个角都种上花哦！`
+        ? `太棒啦！正方形花坛周长正好是 3 + 3 + 3 + 3 = ${mission.answer} 米！`
+        : '把正方形 4 条边的长度全部加起来再试一次哦！'
     };
   }
 
-  const passed = targetsHit;
+  const planted = new Set(stateObj.planted || []);
+  const targets = (mission.targets || []).map((t) => `${t.x},${t.y}`);
+  const allTargetsPlanted = targets.every((k) => planted.has(k));
+  const noExtraWrong = planted.size === targets.length;
+  const passed = allTargetsPlanted && noExtraWrong;
+
   return {
     passed,
-    stepsWalked,
-    flowersCount: flowers.size,
-    trace,
-    errorTag: passed ? null : mission.goalType === 'symmetry' ? 'simmetria_err' : 'coordinate_err',
+    errorTag: passed ? null : mission.showSymmetryAxis ? 'simmetria_err' : 'coordinate_err',
     feedbackIt: passed
-      ? 'Fantastico! Ogni fiore è al punto giusto sulla griglia!'
-      : 'Controlla le coordinate (X, Y) e assicurati di usare "Pianta Fiore" sulle caselle giuste!',
+      ? 'Fantastico! Ogni fiore è al punto perfetto del giardino!'
+      : !allTargetsPlanted
+        ? 'Tocca esattamente le caselle giuste (puoi toccare di nuovo un fiore per toglierlo).'
+        : 'Hai piantato qualche fiore in più: tocca un fiore extra per toglierlo!',
     feedbackZh: passed
-      ? '定位精准！每一朵花都种在完美的坐标点上啦！'
-      : '请检查坐标 (X, Y) 和别忘了加“种一朵花”或“轴对称镜像”积木哦！'
+      ? '定位完全准确！花朵开在最美的位置上啦！'
+      : !allTargetsPlanted
+        ? '还差目标格子没有种花哦（再点一次已种的花可以取消）。'
+        : '多点了几个不需要的格子哦，点一下多余的花朵就能收起来！'
   };
 }
 
@@ -297,7 +153,6 @@ export function evaluateShapeTrainer(trainingAssignments, mission) {
     if (!trainRows.length) {
       return { id: testItem.id, predicted: null, trueLabel: testItem.trueLabel, correct: false };
     }
-    // Nearest neighbor in (sides, angle/30) feature space
     let best = trainRows[0];
     let bestDist = Infinity;
     for (const row of trainRows) {
@@ -353,44 +208,87 @@ function shapeSvg(type) {
   }
 }
 
-export function renderGardenGridStage(stageEl, mission, snap = null) {
-  const s = snap || {
-    x: mission.startX ?? 0,
-    y: mission.startY ?? 0,
-    dir: mission.startDir ?? 0,
-    stepsWalked: 0,
-    flowers: (mission.initialFlowers || []).map((f) => ({ ...f, icon: '🌼' }))
-  };
+export function renderGardenInteractive(containerEl, mission, stateObj, { onUpdate, onSubmit }) {
+  if (mission.kind === 'perimeter_quiz') {
+    const choices = mission.choices || [6, 9, 12, 16];
+    containerEl.innerHTML = `
+      <div style="text-align:center;margin-bottom:14px;">
+        <svg viewBox="0 0 220 220" width="200" height="200" style="margin:0 auto;">
+          <rect x="45" y="45" width="130" height="130" rx="14" fill="#E8F5EC" stroke="#5A9E6F" stroke-width="6" />
+          <text x="110" y="116" text-anchor="middle" font-size="30">🌷🌼</text>
+          <text x="110" y="33" text-anchor="middle" font-weight="800" font-size="16" fill="#3A2E2A">${escapeHtml(mission.sideLabel || '3 m')}</text>
+          <text x="110" y="200" text-anchor="middle" font-weight="800" font-size="16" fill="#3A2E2A">${escapeHtml(mission.sideLabel || '3 m')}</text>
+          <text x="24" y="115" text-anchor="middle" font-weight="800" font-size="16" fill="#3A2E2A">${escapeHtml(mission.sideLabel || '3 m')}</text>
+          <text x="196" y="115" text-anchor="middle" font-weight="800" font-size="16" fill="#3A2E2A">${escapeHtml(mission.sideLabel || '3 m')}</text>
+        </svg>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;">
+        ${choices
+          .map(
+            (c) => `
+            <button type="button" class="btn btn-honey" data-gd-perim="${c}" style="font-size:1.2rem;">
+              📏 ${c} m
+            </button>
+          `
+          )
+          .join('')}
+      </div>
+    `;
+    containerEl.querySelectorAll('[data-gd-perim]').forEach((b) => {
+      b.addEventListener('click', () => onSubmit({ selectedAnswer: Number(b.getAttribute('data-gd-perim')) }));
+    });
+    return;
+  }
 
-  const targetSet = new Set((mission.targets || []).map((t) => `${t.x},${t.y}`));
-  const flowerMap = new Map((s.flowers || []).map((f) => [`${f.x},${f.y}`, f.icon]));
+  // grid_tap
+  const planted = new Set(stateObj.planted || []);
+  const initialSet = new Set((mission.initialFlowers || []).map((f) => `${f.x},${f.y}`));
 
-  let cellsHtml = '';
+  let gridHtml = `<div style="display:grid;grid-template-columns:28px repeat(6,minmax(0,1fr));gap:4px;max-width:360px;margin:0 auto 12px;align-items:center;">`;
+  gridHtml += `<div></div>`;
+  for (let x = 1; x <= 6; x += 1) {
+    gridHtml += `<div style="text-align:center;font-weight:800;font-size:0.82rem;color:var(--ink-muted);">X:${x}</div>`;
+  }
   for (let y = 0; y < 6; y += 1) {
+    gridHtml += `<div style="text-align:center;font-weight:800;font-size:0.82rem;color:var(--ink-muted);">Y:${y + 1}</div>`;
     for (let x = 0; x < 6; x += 1) {
-      const key = `${x},${y}`;
-      const isTarget = targetSet.has(key);
+      const k = `${x},${y}`;
+      const hasInit = initialSet.has(k);
+      const hasPlanted = planted.has(k);
       const isAxis = mission.showSymmetryAxis && x === 2;
-      const isPet = s.x === x && s.y === y;
-      const flower = flowerMap.get(key);
-      cellsHtml += `
-        <div class="garden-cell ${isTarget ? 'is-target' : ''} ${isAxis ? 'is-symmetry-axis' : ''}" title="X:${x + 1}, Y:${y + 1}">
-          ${isPet ? `<span>${DIR_ARROWS[s.dir || 0]}</span>` : flower ? `<span>${flower}</span>` : isTarget ? '<span style="opacity:0.45;">✨</span>' : ''}
-        </div>
+      gridHtml += `
+        <button type="button" class="garden-cell ${isAxis ? 'is-symmetry-axis' : ''}" data-gd-cell="${k}"
+          style="cursor:pointer;${hasPlanted ? 'background:#FCECE8;border:2px solid var(--coral);' : ''}" ${hasInit ? 'disabled' : ''} aria-label="X:${x + 1}, Y:${y + 1}">
+          ${hasInit ? '🌼' : hasPlanted ? '🌸' : ''}
+        </button>
       `;
     }
   }
+  gridHtml += `</div>`;
 
-  stageEl.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
-      <span class="badge badge-sage">📍 (X:${(s.x ?? 0) + 1}, Y:${(s.y ?? 0) + 1})</span>
-      <span class="badge badge-honey">👣 ${biText('Passi:', '步数:', { inline: true })} ${s.stepsWalked || 0}</span>
+  containerEl.innerHTML = `
+    <div style="text-align:center;margin-bottom:8px;">
+      <span class="badge badge-sage">👆 ${biText('Tocca le caselle per piantare i fiori!', '直接点选草坪格子来种花！', { inline: true })}</span>
     </div>
-    <div class="garden-grid">${cellsHtml}</div>
-    <div style="text-align:center;font-size:0.78rem;color:var(--ink-muted);margin-top:8px;">
-      X: 1 → 6 (${biText('sinistra → destra', '从左到右', { inline: true })}) · Y: 1 → 6 (${biText('alto → basso', '从上到下', { inline: true })})
-    </div>
+    ${gridHtml}
+    <button type="button" class="btn btn-primary" id="gd-grid-submit" style="width:100%;" ${planted.size === 0 ? 'disabled' : ''}>
+      🌷 ${biText('Controlla il Giardino!', '种好啦，检查一下！', { inline: true })}
+    </button>
   `;
+
+  containerEl.querySelectorAll('[data-gd-cell]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const k = btn.getAttribute('data-gd-cell');
+      const next = new Set(planted);
+      if (next.has(k)) next.delete(k);
+      else next.add(k);
+      onUpdate({ planted: [...next] });
+    });
+  });
+
+  containerEl.querySelector('#gd-grid-submit').addEventListener('click', () => {
+    onSubmit({ planted: [...planted] });
+  });
 }
 
 export function renderGardenShapeTrainerStage(stageEl, mission, stateObj, onAssignLabel, onRunTest) {
