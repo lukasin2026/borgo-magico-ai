@@ -203,8 +203,7 @@ function applySceneForState(s) {
     scene = f === 'all' ? 'all_island' : f;
     mode = 'path';
   } else if (s.activeView === 'lessons') {
-    const f = s.activeSubjectFilter || 'all';
-    scene = f === 'all' ? 'lezioni' : f;
+    scene = 'lezioni';
     mode = 'calm';
   } else if (s.activeView === 'diary') {
     scene = 'diario';
