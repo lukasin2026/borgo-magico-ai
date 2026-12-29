@@ -33,10 +33,10 @@ function setupDatabase() {
   if (!ss) {
     ss = SpreadsheetApp.create('Borgo_Magico_Learning_Analytics');
     props.setProperty(PROP_SHEET_ID, ss.getId());
-    if (ROOT_FOLDER_ID && ROOT_FOLDER_ID !== 'YOUR_ROOT_FOLDER_ID') {
+    if (ROOT_FOLDER_ID && !/^YOUR_/.test(ROOT_FOLDER_ID)) {
       try {
         const f = DriveApp.getFileById(ss.getId());
-        DriveApp.getFolderById(ROOT_FOLDER_ID).addFile(f);
+        f.moveTo(DriveApp.getFolderById(ROOT_FOLDER_ID));
       } catch (e) {}
     }
   }
@@ -124,7 +124,7 @@ function doPost(e) {
       for (const c of (body.creations || [])) {
         if (existingArt.has(String(c.creationId))) continue;
         let driveUrl = '';
-        if (c.dataUrl && c.dataUrl.indexOf('base64,') >= 0 && ART_FOLDER_ID !== 'YOUR_ART_PORTFOLIO_FOLDER_ID') {
+        if (c.dataUrl && c.dataUrl.indexOf('base64,') >= 0 && ART_FOLDER_ID && !/^YOUR_/.test(ART_FOLDER_ID)) {
           try {
             const b64 = c.dataUrl.split('base64,')[1];
             const blob = Utilities.newBlob(Utilities.base64Decode(b64), 'image/png', c.creationId + '.png');
@@ -136,7 +136,7 @@ function doPost(e) {
       }
 
       // Archive compact batch snapshot
-      if (SESSIONS_FOLDER_ID && SESSIONS_FOLDER_ID !== 'YOUR_SESSIONS_FOLDER_ID') {
+      if (SESSIONS_FOLDER_ID && !/^YOUR_/.test(SESSIONS_FOLDER_ID)) {
         try {
           const fname = 'sync_' + Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd_HH-mm-ss') + '.json';
           const safeBatch = { sentAt: body.sentAt, profile: body.profile, attemptsCount: (body.attempts || []).length };
@@ -161,7 +161,7 @@ function doPost(e) {
 
 function loadCustomPacks_() {
   const out = [];
-  if (!PACKS_FOLDER_ID || PACKS_FOLDER_ID === 'YOUR_PACKS_FOLDER_ID') return out;
+  if (!PACKS_FOLDER_ID || /^YOUR_/.test(PACKS_FOLDER_ID)) return out;
   try {
     const files = DriveApp.getFolderById(PACKS_FOLDER_ID).getFilesByType(MimeType.PLAIN_TEXT);
     while (files.hasNext()) {
@@ -212,7 +212,7 @@ function generateAndSendWeeklyReport() {
 
   const md = lines.join('\n');
   let reportUrl = '';
-  if (REPORTS_FOLDER_ID && REPORTS_FOLDER_ID !== 'YOUR_REPORTS_FOLDER_ID') {
+  if (REPORTS_FOLDER_ID && !/^YOUR_/.test(REPORTS_FOLDER_ID)) {
     const file = DriveApp.getFolderById(REPORTS_FOLDER_ID).createFile('Weekly_Report_' + pEnd + '_ZH.md', md, MimeType.PLAIN_TEXT);
     reportUrl = file.getUrl();
   }
