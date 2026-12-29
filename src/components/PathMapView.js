@@ -159,6 +159,31 @@ export function renderPathMapView(rootEl) {
               </div>
 
               <div class="path-nodes-wrap">
+                ${(() => {
+                  const pts = [];
+                  let rowIdx = 0;
+                  uLessons.forEach((_, i) => {
+                    pts.push({ x: 130 + S_CURVE_OFFSETS[i % S_CURVE_OFFSETS.length], y: 20 + rowIdx * 100 + 41 });
+                    rowIdx += 1;
+                    if ((i + 1) % 4 === 0 && i < uLessons.length - 1) {
+                      pts.push({ x: 130, y: 20 + rowIdx * 100 + 41 });
+                      rowIdx += 1;
+                    }
+                  });
+                  if (pts.length < 2) return '';
+                  const totalH = 20 + rowIdx * 100 + 28;
+                  let d = `M ${pts[0].x} ${pts[0].y}`;
+                  for (let i = 1; i < pts.length; i += 1) {
+                    const prev = pts[i - 1];
+                    const cur = pts[i];
+                    const midY = (prev.y + cur.y) / 2;
+                    d += ` C ${prev.x} ${midY}, ${cur.x} ${midY}, ${cur.x} ${cur.y}`;
+                  }
+                  return `<svg class="path-trail-svg" viewBox="0 0 260 ${totalH}" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="${d}" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="16" stroke-linecap="round" />
+                    <path d="${d}" fill="none" stroke="${subj.color}" stroke-opacity="0.45" stroke-width="6" stroke-linecap="round" stroke-dasharray="10 14" />
+                  </svg>`;
+                })()}
                 ${uLessons.map((l, idx) => {
                   const isDone = completed.has(l.lessonId);
                   const isCurrent = l.lessonId === currentLessonId;

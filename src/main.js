@@ -7,7 +7,8 @@ import {
   toggleSound,
   toggleMusic,
   toggleTts,
-  getPetName
+  getPetName,
+  getVisibleLessons
 } from './state.js';
 import { t, getLang, escapeHtml } from './i18n.js';
 import { playSfx, initBgmUnlockHook } from './audio.js';
@@ -189,9 +190,53 @@ function ensureShellMounts() {
   return { hudMount, mainMount };
 }
 
+function applySceneForState(s) {
+  if (typeof document === 'undefined') return;
+  let scene = 'all_island';
+  let mode = 'path';
+
+  if (s.activeView === 'onboarding' || s.activeView === 'casa') {
+    scene = 'all_island';
+    mode = 'path';
+  } else if (s.activeView === 'map') {
+    const f = s.activeSubjectFilter || 'all';
+    scene = f === 'all' ? 'all_island' : f;
+    mode = 'path';
+  } else if (s.activeView === 'lessons') {
+    const f = s.activeSubjectFilter || 'all';
+    scene = f === 'all' ? 'lezioni' : f;
+    mode = 'calm';
+  } else if (s.activeView === 'diary') {
+    scene = 'diario';
+    mode = 'calm';
+  } else if (s.activeView === 'parent') {
+    scene = 'lezioni';
+    mode = 'focus';
+  } else if (s.activeView === 'lesson') {
+    const lesson = getVisibleLessons().find((l) => l.lessonId === s.activeLessonId);
+    scene = lesson?.subject || 'all_island';
+    mode = 'focus';
+  }
+
+  document.body.dataset.scene = scene;
+  document.body.dataset.sceneMode = mode;
+}
+
+function preloadCoreScenes() {
+  if (typeof Image === 'undefined') return;
+  const list = ['all_island', 'matematica', 'logica', 'scienze', 'arte', 'lezioni', 'diario'];
+  list.forEach((name, idx) => {
+    setTimeout(() => {
+      const img = new Image();
+      img.src = `./assets/images/scenes/${name}.webp`;
+    }, 300 + idx * 180);
+  });
+}
+
 function renderApp(s, reason = 'full') {
   if (!s.ready) return;
   const { hudMount, mainMount } = ensureShellMounts();
+  applySceneForState(s);
 
   // Hide top navbar inside active lesson runner for focused Duolingo immersion
   if (s.activeView === 'lesson') {
@@ -225,10 +270,12 @@ function renderApp(s, reason = 'full') {
 
 initBgmUnlockHook();
 subscribe(renderApp);
-loadAppState().catch((err) => {
-  console.error('Failed to boot Borgo Magico v2:', err);
-  appEl.innerHTML = `<div class="boot-splash"><p>Errore di caricamento: ${escapeHtml(err.message)}</p></div>`;
-});
+loadAppState()
+  .then(() => preloadCoreScenes())
+  .catch((err) => {
+    console.error('Failed to boot Borgo Magico v2:', err);
+    appEl.innerHTML = `<div class="boot-splash"><p>Errore di caricamento: ${escapeHtml(err.message)}</p></div>`;
+  });
 
 // Keep helper exported if needed by debug checks
 export { getPetName };
