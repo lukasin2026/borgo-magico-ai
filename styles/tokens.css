@@ -1,67 +1,89 @@
 :root {
-  /* Storybook Parchment & Cocoa Palette */
-  --bg-parchment: #FDF8F0;
-  --bg-warm-tint: #F6EDE0;
-  --bg-card: #FFFDF9;
-  --bg-soft-field: #F9F3E8;
-  --border-sand: #E8DCCB;
-  --border-strong: #D5C3AA;
+  /* Duolingo Tactile Learning Palette */
+  --bg-canvas: #F7F9FB;
+  --bg-card: #FFFFFF;
+  --bg-soft-field: #F2F5F8;
+  --bg-parchment: #F7F9FB;
 
-  --ink-cocoa: #3A2E2A;
-  --ink-muted: #73625A;
-  --ink-subtle: #9A887E;
+  --border-light: #E5E5E5;
+  --border-sand: #E5E5E5;
+  --border-strong: #CECECE;
 
-  /* Workshop & Brand Accents */
-  --sage: #5A9E6F;
-  --sage-dark: #407B53;
-  --sage-soft: #E8F5EC;
+  --ink-main: #3C3C3C;
+  --ink-cocoa: #3C3C3C;
+  --ink-muted: #777777;
+  --ink-subtle: #AFAFAF;
 
-  --honey: #F2B84B;
-  --honey-dark: #C88C22;
-  --honey-soft: #FEF5E1;
+  /* Core Brand & Subject Colors (Duolingo high-clarity 3D pairs) */
+  --duo-green: #58CC02;
+  --duo-green-edge: #46A302;
+  --duo-green-soft: #D7FFB8;
+  --duo-green-pale: #EEFFE0;
 
-  --coral: #E6745E;
-  --coral-dark: #BC4E39;
-  --coral-soft: #FCECE8;
+  --duo-blue: #1CB0F6;
+  --duo-blue-edge: #1899D6;
+  --duo-blue-soft: #DDF4FF;
 
-  --sky: #56A0D3;
-  --sky-dark: #3879A8;
-  --sky-soft: #EAF4FB;
+  --duo-orange: #FF9600;
+  --duo-orange-edge: #CC7800;
+  --duo-orange-soft: #FFF0D1;
 
-  --lavender: #8B7CC8;
-  --lavender-dark: #6354A2;
-  --lavender-soft: #F1EEFA;
+  --duo-purple: #CE82FF;
+  --duo-purple-edge: #A55EEA;
+  --duo-purple-soft: #F3E5FF;
 
-  /* Scratch Block Category Colors */
-  --block-loop: #F2A93B;
-  --block-loop-edge: #C98219;
-  --block-math: #56A0D3;
-  --block-math-edge: #3576A5;
-  --block-logic: #5A9E6F;
-  --block-logic-edge: #3C784E;
-  --block-geo: #8B7CC8;
-  --block-geo-edge: #6253A3;
-  --block-ai: #E6745E;
-  --block-ai-edge: #B84C37;
+  --duo-rose: #FF4B8B;
+  --duo-rose-edge: #D92B6B;
+  --duo-rose-soft: #FFE5EE;
+
+  --duo-gold: #FFC800;
+  --duo-gold-edge: #E5A400;
+  --duo-gold-soft: #FFF7D6;
+
+  --duo-red: #FF4B4B;
+  --duo-red-edge: #EA2B2B;
+  --duo-red-soft: #FFDFE0;
+
+  /* Backwards-compatible aliases */
+  --sage: #58CC02;
+  --sage-dark: #46A302;
+  --sage-soft: #EEFFE0;
+
+  --honey: #FFC800;
+  --honey-dark: #CC8A00;
+  --honey-soft: #FFF7D6;
+
+  --coral: #FF4B8B;
+  --coral-dark: #D92B6B;
+  --coral-soft: #FFE5EE;
+
+  --sky: #1CB0F6;
+  --sky-dark: #1899D6;
+  --sky-soft: #DDF4FF;
+
+  --lavender: #CE82FF;
+  --lavender-dark: #A55EEA;
+  --lavender-soft: #F3E5FF;
 
   /* Typography */
   --font-display: 'Fredoka', 'Nunito', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
   --font-body: 'Nunito', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
 
-  /* Radii & Depth */
-  --radius-sm: 12px;
+  /* Radii & Tactile Depth */
+  --radius-xs: 10px;
+  --radius-sm: 14px;
   --radius-md: 18px;
-  --radius-lg: 24px;
-  --radius-xl: 32px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 8px 24px rgba(58, 46, 42, 0.08), 0 2px 6px rgba(58, 46, 42, 0.05);
-  --shadow-float: 0 14px 34px rgba(58, 46, 42, 0.14);
-  --shadow-btn: 0 4px 0 rgba(58, 46, 42, 0.16);
+  --shadow-card: 0 2px 0 #E5E5E5;
+  --shadow-float: 0 12px 28px rgba(28, 35, 45, 0.14);
+  --shadow-btn: 0 4px 0 rgba(0, 0, 0, 0.14);
 
-  /* Touch Ergonomics */
+  /* Ergonomics */
   --touch-min: 48px;
-  --hud-height: 70px;
+  --hud-height: 68px;
 }
 
 *, *::before, *::after {
@@ -72,8 +94,8 @@ html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: var(--bg-parchment);
-  color: var(--ink-cocoa);
+  background: var(--bg-canvas);
+  color: var(--ink-main);
   font-family: var(--font-body);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;

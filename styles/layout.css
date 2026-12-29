@@ -2,9 +2,7 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(circle at 12% 10%, rgba(242, 184, 75, 0.12), transparent 36%),
-              radial-gradient(circle at 88% 16%, rgba(90, 158, 111, 0.10), transparent 42%),
-              var(--bg-parchment);
+  background: var(--bg-canvas);
 }
 
 .boot-splash {
@@ -20,50 +18,97 @@
 }
 
 .boot-spinner {
-  font-size: 2.5rem;
-  animation: floatGentle 1.6s ease-in-out infinite;
+  font-size: 2.6rem;
+  animation: floatGentle 1.5s ease-in-out infinite;
 }
 
-/* Top Persistent HUD */
+/* Top Persistent Duolingo Navbar */
 .top-hud {
   position: sticky;
   top: 0;
-  z-index: 50;
-  background: rgba(255, 253, 249, 0.94);
+  z-index: 60;
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(10px);
-  border-bottom: 2px solid var(--border-sand);
-  padding: 10px 18px;
+  border-bottom: 2px solid var(--border-light);
+  padding: 8px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
+}
+
+.hud-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--duo-green-edge);
+  background: none;
+  border: none;
+  padding: 4px 6px;
+}
+
+.hud-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hud-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: transparent;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--ink-muted);
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.hud-tab:hover {
+  background: var(--bg-soft-field);
+  color: var(--ink-main);
+}
+
+.hud-tab.active {
+  background: var(--duo-blue-soft);
+  border-color: var(--duo-blue);
+  color: var(--duo-blue-edge);
 }
 
 .hud-group {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .main-container {
   flex: 1;
   width: 100%;
-  max-width: 1280px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 18px 18px 36px;
+  padding: 18px 16px 48px;
 }
 
-/* Onboarding Layout */
+/* Onboarding */
 .onboarding-wrap {
-  max-width: 840px;
-  margin: 8px auto;
+  max-width: 820px;
+  margin: 12px auto;
   background: var(--bg-card);
-  border: 2px solid var(--border-sand);
+  border: 2px solid var(--border-light);
+  border-bottom: 5px solid var(--border-strong);
   border-radius: var(--radius-xl);
-  padding: 20px 24px;
-  box-shadow: var(--shadow-card);
+  padding: 26px 24px;
   text-align: center;
 }
 
@@ -71,151 +116,140 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  margin: 16px 0;
+  margin: 18px 0;
 }
 
-/* Town Map Layout */
-.town-hero-grid {
+/* Duolingo Two-Column Learning Path Layout */
+.path-layout {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 18px;
-}
-
-.daily-course-banner {
-  background: linear-gradient(135deg, #FFF8EA 0%, #FDF2DF 100%);
-  border: 2px solid #ECC987;
-  border-radius: var(--radius-lg);
-  padding: 18px 20px;
-  box-shadow: var(--shadow-card);
-}
-
-.daily-steps-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 12px;
-}
-
-.map-stage-card {
-  position: relative;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  border: 3px solid var(--border-sand);
-  box-shadow: var(--shadow-card);
-  background: #EFE7D6;
-}
-
-.map-canvas {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-}
-
-.map-bg-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.workshop-cards-fallback {
-  display: none;
-  grid-template-columns: 1fr;
-  gap: 12px;
-  padding: 14px;
-  background: var(--bg-card);
-}
-
-.town-dock {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 4px;
-}
-
-/* Workshop Split View */
-.workshop-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.workshop-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  background: var(--bg-card);
-  border: 2px solid var(--border-sand);
-  border-radius: var(--radius-lg);
-  padding: 12px 18px;
-  box-shadow: var(--shadow-card);
-}
-
-.workshop-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 24px;
   align-items: start;
 }
 
-.stage-panel, .editor-panel {
-  background: var(--bg-card);
-  border: 2px solid var(--border-sand);
-  border-radius: var(--radius-lg);
-  padding: 18px;
-  box-shadow: var(--shadow-card);
+.path-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
 }
 
-/* Subviews (AI Brain, Shop, Curiosity, Parent Corner) */
+.path-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: sticky;
+  top: 84px;
+}
+
+/* Subview Card */
 .subview-card {
   background: var(--bg-card);
-  border: 2px solid var(--border-sand);
+  border: 2px solid var(--border-light);
+  border-bottom: 4px solid var(--border-light);
   border-radius: var(--radius-xl);
   padding: 22px;
-  box-shadow: var(--shadow-card);
+}
+
+.duo-panel {
+  background: var(--bg-card);
+  border: 2px solid var(--border-light);
+  border-bottom: 4px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+}
+
+/* Grids */
+.cards-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .cards-grid-3 {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
   gap: 14px;
 }
 
 .cards-grid-2 {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+/* Lesson Runner Layout */
+.lesson-shell {
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
+  padding-bottom: 132px;
 }
 
-/* Responsive Breakpoints (iPad Portrait & Mobile) */
+.lesson-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+}
+
+.lesson-card {
+  background: var(--bg-card);
+  border: 2px solid var(--border-light);
+  border-bottom: 5px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  padding: 22px;
+}
+
+/* Responsive Breakpoints (iPad Portrait 768x1024 & Mobile) */
 @media (max-width: 960px) {
-  .workshop-split {
+  .path-layout {
     grid-template-columns: 1fr;
   }
-  .daily-steps-grid {
-    grid-template-columns: 1fr;
+  .path-side-col {
+    position: static;
+    order: -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+  .path-side-col > .duo-panel:nth-child(2) {
+    grid-row: span 2;
+  }
+  .cards-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 720px) {
-  .top-hud {
-    padding: 8px 12px;
-  }
+@media (max-width: 640px) {
   .main-container {
-    padding: 12px 12px 28px;
+    padding: 12px 10px 44px;
+  }
+  .top-hud {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .hud-tab {
+    padding: 5px 10px;
+    font-size: 0.84rem;
+    min-height: 36px;
   }
   .pet-choice-grid {
     grid-template-columns: 1fr;
   }
-  .town-dock {
+  .path-side-col {
     grid-template-columns: 1fr;
   }
-  .map-pin-layer {
-    display: none;
+  .cards-grid-4 {
+    grid-template-columns: 1fr;
   }
-  .workshop-cards-fallback {
-    display: grid;
+  .lesson-card {
+    padding: 16px 14px;
+  }
+  .subview-card {
+    padding: 16px 14px;
   }
 }

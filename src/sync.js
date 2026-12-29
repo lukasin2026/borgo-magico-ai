@@ -1,23 +1,21 @@
 /**
- * Optional Supabase PostgREST Cloud Sync Adapter
- * Works completely zero-config offline (IndexedDB primary).
- * When parents add Supabase URL + Anon Key + Learner Code in Parent Corner,
- * syncNow() pushes local learning telemetry & pulls updates seamlessly.
+ * Google Apps Script Cloud Sync Adapter (Yumo-style zero-cost backend)
+ * Stores only URL + Sync Token in localStorage on the parent's device.
+ * Zero personal IDs or emails exist in the public repository.
  */
 
-const CFG_KEY = 'borgo_magico_supabase_cfg_v1';
+const GAS_CFG_KEY = 'borgo_magico_gas_cfg_v2';
 
 export function getSyncConfig() {
   try {
     if (typeof localStorage === 'undefined') return null;
-    const raw = localStorage.getItem(CFG_KEY);
+    const raw = localStorage.getItem(GAS_CFG_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed?.url || !parsed?.anonKey || !parsed?.learnerCode) return null;
+    if (!parsed?.scriptUrl || !parsed?.syncToken) return null;
     return {
-      url: parsed.url.replace(/\/+$/, ''),
-      anonKey: parsed.anonKey.trim(),
-      learnerCode: parsed.learnerCode.trim(),
+      scriptUrl: String(parsed.scriptUrl).trim(),
+      syncToken: String(parsed.syncToken).trim(),
       lastSyncedAt: parsed.lastSyncedAt || null
     };
   } catch {
@@ -25,266 +23,121 @@ export function getSyncConfig() {
   }
 }
 
-export function saveSyncConfig({ url, anonKey, learnerCode, lastSyncedAt = null }) {
+export function saveSyncConfig({ scriptUrl, syncToken, lastSyncedAt = null }) {
   if (typeof localStorage === 'undefined') return null;
   const clean = {
-    url: String(url || '').trim().replace(/\/+$/, ''),
-    anonKey: String(anonKey || '').trim(),
-    learnerCode: String(learnerCode || '').trim(),
+    scriptUrl: String(scriptUrl || '').trim(),
+    syncToken: String(syncToken || '').trim(),
     lastSyncedAt
   };
-  localStorage.setItem(CFG_KEY, JSON.stringify(clean));
+  localStorage.setItem(GAS_CFG_KEY, JSON.stringify(clean));
   return clean;
 }
 
 export function clearSyncConfig() {
-  if (typeof localStorage !== 'undefined') {
-    localStorage.removeItem(CFG_KEY);
-  }
+  if (typeof localStorage !== 'undefined') localStorage.removeItem(GAS_CFG_KEY);
 }
 
-async function sbFetch(cfg, path, options = {}) {
-  const headers = {
-    apikey: cfg.anonKey,
-    Authorization: `Bearer ${cfg.anonKey}`,
-    'Content-Type': 'application/json',
-    ...(options.headers || {})
-  };
-  const res = await fetch(`${cfg.url}/rest/v1/${path}`, {
-    ...options,
-    headers
+async function postGas(cfg, payload) {
+  // text/plain avoids CORS preflight issues on Google Apps Script Web Apps
+  const res = await fetch(cfg.scriptUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ ...payload, token: cfg.syncToken })
   });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Supabase HTTP ${res.status}: ${text.slice(0, 140)}`);
-  }
-  const ct = res.headers.get('content-type') || '';
-  if (ct.includes('application/json')) return res.json();
-  return null;
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
 }
 
-export async function testSupabaseConnection(cfg) {
-  if (!cfg?.url || !cfg?.anonKey || !cfg?.learnerCode) {
-    return { ok: false, error: 'Missing Supabase URL, Anon Key, or Learner Code' };
+export async function testAppsScriptConnection(cfg) {
+  if (!cfg?.scriptUrl || !cfg?.syncToken) {
+    return { ok: false, error: 'Missing Script URL or Sync Token' };
   }
   try {
-    await sbFetch(cfg, `bm_learner_profile?learner_code=eq.${encodeURIComponent(cfg.learnerCode)}&limit=1`);
-    return { ok: true };
+    const out = await postGas(cfg, { action: 'ping' });
+    return out?.ok ? { ok: true, info: out } : { ok: false, error: out?.error || 'Auth rejected' };
   } catch (err) {
     return { ok: false, error: err.message };
   }
 }
 
-export async function syncNow(dbApi, overrideCfg = null) {
+export async function syncNow(dbApi, catalog = [], overrideCfg = null) {
   const cfg = overrideCfg || getSyncConfig();
   if (!cfg) return { ok: false, skipped: true, reason: 'Not configured' };
 
   try {
-    const code = cfg.learnerCode;
-    const profile = await dbApi.getProfile();
-    const atomsMap = await dbApi.getAllSkillAtoms();
-    const unsyncedEvents = await dbApi.getUnsyncedEvents();
-    const diagnoses = await dbApi.getAllErrorDiagnoses();
-    const exps = await dbApi.getAILabExperiments();
-    const packs = await dbApi.getAllCurriculumPacks();
+    const [profile, unsyncedEvents, allSessions, allCreations] = await Promise.all([
+      dbApi.getProfile(),
+      dbApi.getUnsyncedEvents(),
+      dbApi.getAllSessions(),
+      dbApi.getAllCreations()
+    ]);
 
-    // 1. Upsert profile
-    await sbFetch(cfg, 'bm_learner_profile?on_conflict=learner_code', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify([{
-        learner_code: code,
-        payload: profile,
-        updated_at: profile.updatedAt || new Date().toISOString()
-      }])
+    const unsyncedSessions = allSessions.filter((s) => !s.synced);
+    const unsyncedCreations = allCreations.filter((c) => !c.synced).slice(0, 8);
+
+    const out = await postGas(cfg, {
+      action: 'sync_batch',
+      sentAt: new Date().toISOString(),
+      profile: {
+        nickname: profile.nickname,
+        petId: profile.petId,
+        grade4Unlocked: Boolean(profile.grade4Unlocked),
+        totalStars: profile.economy?.totalStars || 0,
+        coins: profile.economy?.coins || 0,
+        streakDays: profile.streak?.currentDays || 0,
+        completedLessons: profile.completedLessons || []
+      },
+      attempts: unsyncedEvents,
+      sessions: unsyncedSessions,
+      creations: unsyncedCreations,
+      catalog: catalog.map((l) => ({
+        lessonId: l.lessonId,
+        seasonNumber: l.seasonNumber || 1,
+        subject: l.subject,
+        grade: l.grade || 3,
+        subSkill: l.subSkill,
+        titleIt: l.titleIt,
+        titleZh: l.titleZh
+      }))
     });
 
-    // 2. Upsert 25 skill atoms
-    const atomRows = Object.values(atomsMap).map((a) => ({
-      learner_code: code,
-      atom_id: a.atomId,
-      workshop_id: a.workshopId,
-      tier: a.tier || 1,
-      mastery: a.mastery || 0,
-      sm2_interval_days: a.sm2IntervalDays || 0,
-      next_review_at: a.nextReviewAt || null,
-      payload: a,
-      updated_at: new Date().toISOString()
-    }));
-    if (atomRows.length) {
-      await sbFetch(cfg, 'bm_skill_atoms?on_conflict=learner_code,atom_id', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify(atomRows)
-      });
-    }
+    if (!out?.ok) throw new Error(out?.error || 'Sync rejected');
 
-    // 3. Push unsynced events
-    if (unsyncedEvents.length) {
-      const evRows = unsyncedEvents.map((e) => ({
-        learner_code: code,
-        event_id: e.eventId,
-        ts: e.timestamp,
-        workshop_id: e.workshopId,
-        atom_id: e.atomId,
-        mission_id: e.missionId || 'unknown',
-        passed: Boolean(e.passed),
-        payload: e
-      }));
-      await sbFetch(cfg, 'bm_learning_events?on_conflict=learner_code,event_id', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify(evRows)
-      });
-      await dbApi.markEventsSynced(unsyncedEvents.map((e) => e.eventId));
-    }
+    if (unsyncedEvents.length) await dbApi.markEventsSynced(unsyncedEvents.map((e) => e.eventId));
+    if (unsyncedSessions.length) await dbApi.markSessionsSynced(unsyncedSessions.map((s) => s.sessionId));
+    if (unsyncedCreations.length) await dbApi.markCreationsSynced(unsyncedCreations.map((c) => c.creationId));
 
-    // 4. Upsert error diagnoses
-    if (diagnoses.length) {
-      await sbFetch(cfg, 'bm_error_diagnoses?on_conflict=learner_code,tag', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify(diagnoses.map((d) => ({
-          learner_code: code,
-          tag: d.tag,
-          atom_id: d.atomId || 'general',
-          workshop_id: d.workshopId || 'bakery',
-          occurrences: d.count || 1,
-          is_language_barrier: Boolean(d.isLanguageBarrier),
-          payload: d,
-          updated_at: d.lastSeenAt || new Date().toISOString()
-        })))
-      });
-    }
-
-    // 5. Upsert unsynced AI lab experiments
-    const unsyncedExps = exps.filter((e) => !e.synced);
-    if (unsyncedExps.length) {
-      await sbFetch(cfg, 'bm_ai_lab_experiments?on_conflict=learner_code,exp_id', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify(unsyncedExps.map((x) => ({
-          learner_code: code,
-          exp_id: x.expId,
-          ts: x.timestamp,
-          mission_id: x.missionId || 'lab',
-          train_accuracy: x.trainAccuracy ?? null,
-          test_accuracy: x.testAccuracy ?? null,
-          payload: x
-        })))
-      });
-    }
-
-    // 6. Upsert curriculum packs & pull any remote packs uploaded from another device
-    if (packs.length) {
-      await sbFetch(cfg, 'bm_curriculum_packs?on_conflict=learner_code,pack_id', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify(packs.map((p) => ({
-          learner_code: code,
-          pack_id: p.packId,
-          enabled: p.enabled !== false,
-          payload: p,
-          updated_at: new Date().toISOString()
-        })))
-      });
-    }
-
-    const remotePacks = await sbFetch(
-      cfg,
-      `bm_curriculum_packs?learner_code=eq.${encodeURIComponent(code)}&select=payload`
-    );
-    const localPackIds = new Set(packs.map((p) => p.packId));
-    for (const row of remotePacks || []) {
-      if (row.payload && !localPackIds.has(row.payload.packId)) {
-        await dbApi.saveCurriculumPack(row.payload);
+    // Import any new custom JSON packs returned from Drive 03_Packs/
+    if (Array.isArray(out.packs)) {
+      for (const pk of out.packs) {
+        if (pk?.packId && Array.isArray(pk.lessons)) {
+          await dbApi.saveCurriculumPack(pk);
+        }
       }
     }
 
     const syncedAt = new Date().toISOString();
     saveSyncConfig({ ...cfg, lastSyncedAt: syncedAt });
-    return { ok: true, pushedEvents: unsyncedEvents.length, syncedAt };
+    return {
+      ok: true,
+      syncedAt,
+      pushedAttempts: unsyncedEvents.length,
+      pushedCreations: unsyncedCreations.length,
+      pulledPacks: Array.isArray(out.packs) ? out.packs.length : 0
+    };
   } catch (err) {
     return { ok: false, error: err.message };
   }
 }
 
-export const SUPABASE_SCHEMA_SQL = `-- Borgo Magico AI — Supabase Sync Schema
-create table if not exists public.bm_learner_profile (
-  learner_code text primary key,
-  payload jsonb not null,
-  updated_at timestamptz not null default now()
-);
-create table if not exists public.bm_skill_atoms (
-  learner_code text not null,
-  atom_id text not null,
-  workshop_id text not null,
-  tier int not null default 1,
-  mastery numeric not null default 0,
-  sm2_interval_days numeric not null default 0,
-  next_review_at timestamptz,
-  payload jsonb not null,
-  updated_at timestamptz not null default now(),
-  primary key (learner_code, atom_id)
-);
-create table if not exists public.bm_learning_events (
-  learner_code text not null,
-  event_id text not null,
-  ts timestamptz not null default now(),
-  workshop_id text not null,
-  atom_id text not null,
-  mission_id text not null,
-  passed boolean not null,
-  payload jsonb not null,
-  primary key (learner_code, event_id)
-);
-create index if not exists idx_bm_events_learner_ts on public.bm_learning_events (learner_code, ts desc);
-create table if not exists public.bm_error_diagnoses (
-  learner_code text not null,
-  tag text not null,
-  atom_id text not null,
-  workshop_id text not null,
-  occurrences int not null default 1,
-  is_language_barrier boolean not null default false,
-  payload jsonb not null,
-  updated_at timestamptz not null default now(),
-  primary key (learner_code, tag)
-);
-create table if not exists public.bm_ai_lab_experiments (
-  learner_code text not null,
-  exp_id text not null,
-  ts timestamptz not null default now(),
-  mission_id text not null,
-  train_accuracy numeric,
-  test_accuracy numeric,
-  payload jsonb not null,
-  primary key (learner_code, exp_id)
-);
-create table if not exists public.bm_daily_courses (
-  learner_code text not null,
-  date_key text not null,
-  payload jsonb not null,
-  updated_at timestamptz not null default now(),
-  primary key (learner_code, date_key)
-);
-create table if not exists public.bm_curriculum_packs (
-  learner_code text not null,
-  pack_id text not null,
-  enabled boolean not null default true,
-  payload jsonb not null,
-  updated_at timestamptz not null default now(),
-  primary key (learner_code, pack_id)
-);
-alter table public.bm_learner_profile enable row level security;
-alter table public.bm_skill_atoms enable row level security;
-alter table public.bm_learning_events enable row level security;
-alter table public.bm_error_diagnoses enable row level security;
-alter table public.bm_ai_lab_experiments enable row level security;
-alter table public.bm_daily_courses enable row level security;
-alter table public.bm_curriculum_packs enable row level security;
-do $$ declare tbl text; begin
-  foreach tbl in array array['bm_learner_profile','bm_skill_atoms','bm_learning_events','bm_error_diagnoses','bm_ai_lab_experiments','bm_daily_courses','bm_curriculum_packs'] loop
-    execute format('drop policy if exists family_all on public.%I', tbl);
-    execute format('create policy family_all on public.%I for all using (true) with check (true)', tbl);
-  end loop;
-end $$;`;
+export async function requestWeeklyReportNow(overrideCfg = null) {
+  const cfg = overrideCfg || getSyncConfig();
+  if (!cfg) return { ok: false, error: 'Not configured' };
+  try {
+    const out = await postGas(cfg, { action: 'send_weekly_report' });
+    return out?.ok ? { ok: true, reportUrl: out.reportUrl || null } : { ok: false, error: out?.error || 'Failed' };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}

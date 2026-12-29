@@ -1,37 +1,30 @@
 import { db } from './db.js';
-import {
-  SKILL_ATOM_MAP,
-  updateSkillAtomSM2,
-  updateLearningStyleFingerprint,
-  normalizeStyleWeights,
-  computeWorkshopAdaptiveState,
-  generateDailyCourse,
-  getLocalDateKey,
-  validateCurriculumPack,
-  SAMPLE_BONUS_PACK
-} from './adaptive.js';
+import { getLocalDateKey, normalizeStyleWeights } from './adaptive.js';
 import { setLang } from './i18n.js';
 import { setAudioSettings, startBgm, stopBgm } from './audio.js';
 import { syncNow } from './sync.js';
+import { CURIOSITY_CARDS_V2 } from './data/curriculum.js';
+import { getAllLessonsWithPacks } from './data/season_1.js';
 
-export const TOWN_DECOR_CATALOG = [
-  { id: 'lantern', icon: '🏮', cost: 0, x: 35, y: 52, titleIt: 'Lanterna Stellata', titleZh: '星光小灯笼' },
-  { id: 'blossom', icon: '🌸', cost: 25, x: 64, y: 38, titleIt: 'Albero di Ciliegio', titleZh: '粉樱许愿树' },
-  { id: 'fountain', icon: '⛲', cost: 35, x: 50, y: 66, titleIt: 'Fontana Arcobaleno', titleZh: '彩虹小喷泉' },
-  { id: 'windmill', icon: '🪁', cost: 40, x: 12, y: 60, titleIt: 'Aquilone Musicale', titleZh: '音乐风筝' },
-  { id: 'butterfly', icon: '🦋', cost: 30, x: 24, y: 47, titleIt: 'Farfalle Luminose', titleZh: '发光蝴蝶群' },
-  { id: 'mailbox', icon: '📮', cost: 30, x: 58, y: 55, titleIt: 'Cassetta delle Lettere', titleZh: '魔法信箱' },
-  { id: 'rainbow', icon: '🌈', cost: 60, x: 74, y: 18, titleIt: 'Arcobaleno del Borgo', titleZh: '小镇彩虹桥' },
-  { id: 'owl', icon: '🦉', cost: 50, x: 42, y: 20, titleIt: 'Civetta Saggia', titleZh: '智慧猫头鹰' }
+export const CASA_DECOR_CATALOG = [
+  { id: 'lantern', icon: '🏮', cost: 0, x: 28, y: 58, titleIt: 'Lanterna Stellata', titleZh: '星光小灯笼' },
+  { id: 'blossom', icon: '🌸', cost: 30, x: 68, y: 40, titleIt: 'Albero di Ciliegio', titleZh: '粉樱许愿树' },
+  { id: 'fountain', icon: '⛲', cost: 45, x: 50, y: 66, titleIt: 'Fontana Arcobaleno', titleZh: '彩虹小喷泉' },
+  { id: 'windmill', icon: '🪁', cost: 50, x: 14, y: 36, titleIt: 'Aquilone Musicale', titleZh: '音乐风筝' },
+  { id: 'butterfly', icon: '🦋', cost: 35, x: 24, y: 46, titleIt: 'Farfalle Luminose', titleZh: '发光蝴蝶群' },
+  { id: 'mailbox', icon: '📮', cost: 40, x: 60, y: 58, titleIt: 'Cassetta delle Lettere', titleZh: '魔法信箱' },
+  { id: 'rainbow', icon: '🌈', cost: 80, x: 52, y: 18, titleIt: 'Arcobaleno del Borgo', titleZh: '探索岛彩虹' },
+  { id: 'telescope', icon: '🔭', cost: 90, x: 82, y: 56, titleIt: 'Telescopio Notturno', titleZh: '观星望远镜' },
+  { id: 'greenhouse', icon: '🏡', cost: 120, x: 18, y: 68, titleIt: 'Serra di Cristallo', titleZh: '水晶温室' }
 ];
 
 export const PET_ACCESSORY_CATALOG = [
   { id: 'wizard_hat', icon: '🧙‍♀️', cost: 35, titleIt: 'Cappello da Maga', titleZh: '小魔法师帽' },
   { id: 'star_glasses', icon: '🕶️', cost: 30, titleIt: 'Occhiali Stellari', titleZh: '星星小墨镜' },
   { id: 'flower_crown', icon: '💐', cost: 40, titleIt: 'Corona di Fiori', titleZh: '春之花环' },
-  { id: 'chef_hat', icon: '👨‍🍳', cost: 45, titleIt: 'Cappello da Chef', titleZh: '烘焙小厨师帽' },
-  { id: 'crown', icon: '👑', cost: 75, titleIt: 'Corona d’Oro', titleZh: '金星小皇冠' },
-  { id: 'sparkle_bow', icon: '🎀', cost: 25, titleIt: 'Fiocco Magico', titleZh: '蝴蝶结发饰' }
+  { id: 'palette_badge', icon: '🎨', cost: 45, titleIt: 'Basco da Artista', titleZh: '小画家徽章' },
+  { id: 'scientist_goggles', icon: '🥽', cost: 55, titleIt: 'Occhiali da Scienziata', titleZh: '科学护目镜' },
+  { id: 'crown', icon: '👑', cost: 95, titleIt: 'Corona d’Oro', titleZh: '金星小皇冠' }
 ];
 
 const listeners = new Set();
@@ -42,20 +35,16 @@ const state = {
   atoms: {},
   recentEvents: [],
   errorDiagnoses: [],
-  aiLabExperiments: [],
-  dailyCourse: null,
+  creations: [],
+  sessions: [],
   packs: [],
-  missionCatalog: [],
-  activeView: 'map', // 'onboarding' | 'map' | 'workshop' | 'brain' | 'shop' | 'curiosity' | 'parent'
-  activeWorkshopId: null,
-  activeMissionId: null,
-  sessionStartMs: Date.now(),
-  breakShownAtMs: 0
+  activeView: 'map', // 'onboarding' | 'map' | 'lessons' | 'diary' | 'casa' | 'lesson' | 'parent'
+  activeSubjectFilter: 'all',
+  activeLessonId: null,
+  activeSession: null, // { sessionId, startedAt, mood, lessonsCount }
+  comboCount: 0,
+  syncStatus: null
 };
-
-export function registerMissionCatalog(list) {
-  state.missionCatalog = list;
-}
 
 export function getState() {
   return state;
@@ -78,46 +67,68 @@ export function getPetImage(petId = state.profile?.petId) {
   return petId === 'mochi' ? './assets/images/mochi-cat.png' : './assets/images/lumi-fox.png';
 }
 
-export function getWorkshopStats(workshopId) {
-  return computeWorkshopAdaptiveState(workshopId, state.atoms, state.recentEvents);
+export function getVisibleLessons() {
+  return getAllLessonsWithPacks(state.packs, {
+    includeGrade4: Boolean(state.profile?.grade4Unlocked)
+  });
 }
 
-export async function loadAppState(missionCatalog = []) {
-  if (missionCatalog.length) state.missionCatalog = missionCatalog;
+function ensureDailyQuestsFresh(profile) {
+  const today = getLocalDateKey();
+  if (!profile.dailyQuests || profile.dailyQuests.dateKey !== today) {
+    profile.dailyQuests = {
+      dateKey: today,
+      lessonsDone: 0,
+      creationsDone: 0,
+      independentDone: 0,
+      claimed: false
+    };
+  }
+  if (profile.moodDateKey !== today) {
+    profile.moodToday = null;
+    profile.moodDateKey = today;
+  }
+}
+
+function updateStreak(profile) {
+  const today = getLocalDateKey();
+  const s = profile.streak || { currentDays: 0, bestDays: 0, activeDates: [] };
+  const dates = Array.isArray(s.activeDates) ? s.activeDates : [];
+  if (!dates.includes(today)) {
+    const yesterday = new Date(Date.now() - 86400000);
+    const yKey = getLocalDateKey(yesterday);
+    const continued = dates.includes(yKey);
+    s.currentDays = continued ? (s.currentDays || 0) + 1 : 1;
+    s.bestDays = Math.max(s.bestDays || 0, s.currentDays);
+    s.activeDates = [...dates, today].slice(-60);
+    profile.streak = s;
+  }
+}
+
+export async function loadAppState() {
   await db.initDB();
-  const [profile, atoms, recentEvents, errorDiagnoses, aiLabExperiments, packs] = await Promise.all([
+  const [profile, atoms, recentEvents, errorDiagnoses, creations, sessions, packs] = await Promise.all([
     db.getProfile(),
     db.getAllSkillAtoms(),
-    db.getRecentEvents(150),
+    db.getRecentEvents(300),
     db.getAllErrorDiagnoses(),
-    db.getAILabExperiments(),
+    db.getAllCreations(),
+    db.getAllSessions(),
     db.getAllCurriculumPacks()
   ]);
+
+  profile.styleWeights = normalizeStyleWeights(profile.styleWeights);
+  ensureDailyQuestsFresh(profile);
 
   state.profile = profile;
   state.atoms = atoms;
   state.recentEvents = recentEvents;
   state.errorDiagnoses = errorDiagnoses;
-  state.aiLabExperiments = aiLabExperiments;
+  state.creations = creations;
+  state.sessions = sessions;
   state.packs = packs;
 
   setLang(profile.lang || 'it');
-  if (!profile.musicTrackUserChosen && (!profile.musicTrack || profile.musicTrack === 'village')) {
-    profile.musicTrack = 'acnh';
-  }
-  profile.styleWeights = normalizeStyleWeights(profile.styleWeights);
-  if (profile.aiBrain && profile.aiBrain.lessonsTaughtCount === undefined) {
-    profile.aiBrain.lessonsTaughtCount = profile.aiBrain.algorithmsTaughtCount || 0;
-  }
-  if (Array.isArray(profile.curiosity?.unlockedCards)) {
-    const remap = {
-      'loop-is-multiply': 'array-multiply',
-      'bug-is-friend': 'mistake-is-superpower',
-      'division-remainder': 'place-value-magic',
-      'robot-grid': 'treasure-map-grid'
-    };
-    profile.curiosity.unlockedCards = [...new Set(profile.curiosity.unlockedCards.map((id) => remap[id] || id))];
-  }
   setAudioSettings({
     soundOn: profile.soundOn !== false,
     ttsOn: profile.ttsOn !== false,
@@ -126,27 +137,13 @@ export async function loadAppState(missionCatalog = []) {
     musicTrack: profile.musicTrack || 'acnh'
   });
 
-  const today = getLocalDateKey();
-  let dailyCourse = await db.getDailyCourse(today);
-  const catalogIds = new Set((state.missionCatalog || []).map((m) => m.missionId));
-  const needsDailyRegen =
-    !dailyCourse ||
-    !Array.isArray(dailyCourse.steps) ||
-    dailyCourse.steps.some((st) => !SKILL_ATOM_MAP[st.atomId] || (st.missionId && catalogIds.size && !catalogIds.has(st.missionId) && !st.packId));
+  state.activeSession = {
+    sessionId: `sess_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    startedAt: new Date().toISOString(),
+    mood: profile.moodToday || null,
+    lessonsCount: 0
+  };
 
-  if (needsDailyRegen) {
-    dailyCourse = generateDailyCourse({
-      dateKey: today,
-      profile,
-      atomsMap: atoms,
-      recentEvents,
-      packs,
-      focusWorkshops: profile.parentSettings?.focusWorkshops || [],
-      missionCatalog: state.missionCatalog
-    });
-    await db.saveDailyCourse(dailyCourse);
-  }
-  state.dailyCourse = dailyCourse;
   state.activeView = profile.onboarded ? 'map' : 'onboarding';
   state.ready = true;
   emit();
@@ -155,9 +152,10 @@ export async function loadAppState(missionCatalog = []) {
 
 export function navigate(view, opts = {}) {
   state.activeView = view;
-  if (opts.workshopId !== undefined) state.activeWorkshopId = opts.workshopId;
-  if (opts.missionId !== undefined) state.activeMissionId = opts.missionId;
+  if (opts.subjectFilter !== undefined) state.activeSubjectFilter = opts.subjectFilter;
+  if (opts.lessonId !== undefined) state.activeLessonId = opts.lessonId;
   emit();
+  if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 export async function completeOnboarding({ petId, nickname }) {
@@ -165,9 +163,37 @@ export async function completeOnboarding({ petId, nickname }) {
   state.profile.petId = petId === 'mochi' ? 'mochi' : 'lumi';
   state.profile.nickname = String(nickname || '').trim().slice(0, 24);
   await db.saveProfile(state.profile);
-  await refreshDailyCourse();
   state.activeView = 'map';
   emit();
+}
+
+export async function switchActivePet(petId) {
+  state.profile.petId = petId === 'mochi' ? 'mochi' : 'lumi';
+  await db.saveProfile(state.profile);
+  emit();
+}
+
+export async function setSessionMood(mood) {
+  const today = getLocalDateKey();
+  state.profile.moodToday = mood;
+  state.profile.moodDateKey = today;
+  if (state.activeSession) {
+    state.activeSession.mood = mood;
+    await db.saveSession({
+      ...state.activeSession,
+      updatedAt: new Date().toISOString(),
+      synced: false
+    });
+    state.sessions = await db.getAllSessions();
+  }
+  await db.saveProfile(state.profile);
+  emit('full');
+}
+
+export async function setGrade4Unlocked(unlocked) {
+  state.profile.grade4Unlocked = Boolean(unlocked);
+  await db.saveProfile(state.profile);
+  emit('full');
 }
 
 export async function changeLanguageMode(mode) {
@@ -205,285 +231,257 @@ export async function toggleTts() {
   emit('hud');
 }
 
-export async function refreshDailyCourse() {
-  const today = getLocalDateKey();
-  const prev = state.dailyCourse;
-  const fresh = generateDailyCourse({
-    dateKey: today,
-    profile: state.profile,
-    atomsMap: state.atoms,
-    recentEvents: state.recentEvents,
-    packs: state.packs,
-    focusWorkshops: state.profile.parentSettings?.focusWorkshops || [],
-    missionCatalog: state.missionCatalog
+export async function updateAudioPrefs(patch = {}) {
+  Object.assign(state.profile, patch);
+  if (patch.musicTrack) state.profile.musicTrackUserChosen = true;
+  setAudioSettings({
+    musicOn: state.profile.musicOn !== false,
+    musicVolume: state.profile.musicVolume ?? 0.55,
+    musicTrack: state.profile.musicTrack || 'acnh'
   });
-  if (prev?.dateKey === today && Array.isArray(prev.steps)) {
-    const completedMissions = new Set(state.profile.completedMissions || []);
-    const prevSteps = prev.steps;
-    fresh.steps = fresh.steps.map((s) => {
-      const matchedPrev = prevSteps.find((p) => p.stepId === s.stepId);
-      const stillCompleted =
-        (s.missionId && completedMissions.has(s.missionId)) ||
-        Boolean(matchedPrev?.completed && matchedPrev.missionId === s.missionId && matchedPrev.atomId === s.atomId);
-      return { ...s, completed: stillCompleted };
-    });
-  }
-  state.dailyCourse = fresh;
-  await db.saveDailyCourse(fresh);
-  emit();
-  return fresh;
+  await db.saveProfile(state.profile);
+  emit('hud');
 }
 
-function calcAiBrainLevel(xp) {
-  if (xp >= 450) return 5;
-  if (xp >= 260) return 4;
-  if (xp >= 140) return 3;
-  if (xp >= 55) return 2;
-  return 1;
-}
-
-function checkCuriosityUnlocks(profile, atoms, aiExperimentsCount) {
-  const unlocked = new Set(profile.curiosity?.unlockedCards || ['ai-what-is', 'array-multiply']);
-  const totalSuccesses = Object.values(atoms).reduce((s, a) => s + a.successes, 0);
-  if (totalSuccesses >= 1) unlocked.add('mistake-is-superpower');
-  if (atoms.tabelline_6_9?.successes >= 1 || atoms.tabelline_2_5?.successes >= 2) unlocked.add('magic-nine');
-  if (atoms.valore_posizionale?.successes >= 1 || atoms.addizione_cambio?.successes >= 1) unlocked.add('place-value-magic');
-  if (atoms.problemi_1_passo?.successes >= 1 || atoms.modello_a_barre?.successes >= 1) unlocked.add('bar-model');
-  if (atoms.coordinate_griglia?.successes >= 1) unlocked.add('treasure-map-grid');
-  if (atoms.classificazione_poligoni?.successes >= 1 || atoms.perimetro_poligoni?.successes >= 1) unlocked.add('bee-hexagons');
-  if (atoms.frazioni_unita?.successes >= 1 || atoms.frazioni_proprie?.successes >= 1) unlocked.add('pizza-fractions');
-  if (atoms.euro_centesimi_resto?.successes >= 1) unlocked.add('euro-change');
-  if (atoms.probabilita_certo_possibile?.successes >= 1) unlocked.add('certain-possible');
-  if (aiExperimentsCount >= 1 || atoms.ai_dati_e_bias?.successes >= 1) unlocked.add('ai-needs-examples');
-
-  const prevList = profile.curiosity?.unlockedCards || [];
-  const nextList = [...unlocked];
-  const newlyUnlocked = nextList.filter((id) => !prevList.includes(id));
-  profile.curiosity = {
-    ...(profile.curiosity || {}),
-    unlockedCards: nextList
-  };
-  return newlyUnlocked;
-}
-
-/**
- * Record every mission execution attempt (both wrong and right!) into the 7-table telemetry DB
- * and trigger SM-2 + learning style + daily course closed-loop adaptation.
- */
-export async function recordMissionOutcome({
-  workshopId,
-  missionId,
-  atomId,
-  tier = 1,
-  passed,
-  attemptIndex = 1,
-  firstActionMs = 3000,
-  totalDurationMs = 8000,
-  debugEdits = 0,
-  interactionSummary = { interactions: 1, mode: 'direct' },
-  scaffolding = { hintsUsed: 0, switchedToZh: false, toggledBilingual: false, ttsReplays: 0 },
-  errorTag = null,
-  trainedExamplesDelta = 0
+export async function recordLessonCompletion({
+  lesson,
+  step1FirstTry,
+  step2FirstTry,
+  usedChineseHint,
+  thinkingTimeMs,
+  totalDurationMs,
+  hadMistake,
+  predictedBonus
 }) {
-  const atomDef = SKILL_ATOM_MAP[atomId] || { modality: 'calculation' };
-  const event = {
-    sessionId: `sess_${state.sessionStartMs}`,
-    workshopId,
-    missionId,
-    atomId,
-    tier,
-    modality: atomDef.modality,
-    passed: Boolean(passed),
-    attemptIndex,
-    firstActionMs,
+  const profile = state.profile;
+  ensureDailyQuestsFresh(profile);
+  updateStreak(profile);
+
+  const starsEarned = (step1FirstTry ? 1 : 1) + (step2FirstTry ? 1 : 0);
+  const clampedStars = Math.max(1, Math.min(2, starsEarned));
+  const firstCompletion = !profile.completedLessons.includes(lesson.lessonId);
+  const prevBest = profile.lessonStars[lesson.lessonId] || 0;
+  const starDelta = Math.max(0, clampedStars - prevBest);
+
+  profile.lessonStars[lesson.lessonId] = Math.max(prevBest, clampedStars);
+  if (firstCompletion) {
+    profile.completedLessons.push(lesson.lessonId);
+  }
+  profile.economy.totalStars = Object.values(profile.lessonStars).reduce((a, b) => a + b, 0);
+
+  if (step1FirstTry && step2FirstTry) {
+    state.comboCount += 1;
+  } else if (hadMistake) {
+    state.comboCount = 0;
+  }
+
+  const comboBonus = Math.min(10, state.comboCount * 2);
+  const predictBonusCoins = predictedBonus ? 6 : 0;
+  const coinsGain = (firstCompletion ? 15 : 6) + starDelta * 4 + comboBonus + predictBonusCoins;
+  const xpGain = (firstCompletion ? 20 : 10) + (step1FirstTry && step2FirstTry ? 8 : 0);
+
+  profile.economy.coins = (profile.economy.coins || 0) + coinsGain;
+  profile.economy.acorns = profile.economy.coins;
+  profile.aiBrain.xp = (profile.aiBrain.xp || 0) + xpGain;
+  profile.aiBrain.level = Math.max(1, 1 + Math.floor(profile.aiBrain.xp / 120));
+  profile.aiBrain.lessonsTaughtCount = (profile.aiBrain.lessonsTaughtCount || 0) + 1;
+
+  // Review Queue: add on any mistake; remove when retried error-free
+  if (hadMistake) {
+    if (!profile.reviewQueue.includes(lesson.lessonId)) {
+      profile.reviewQueue.push(lesson.lessonId);
+    }
+  } else {
+    profile.reviewQueue = profile.reviewQueue.filter((id) => id !== lesson.lessonId);
+  }
+
+  // Daily Quests counters
+  profile.dailyQuests.lessonsDone += 1;
+  if (!usedChineseHint) profile.dailyQuests.independentDone += 1;
+
+  // Bilingual independence tracking
+  profile.bilingualStats.totalMissions += 1;
+  if (usedChineseHint) profile.bilingualStats.zhAssistMissions += 1;
+  else profile.bilingualStats.itIndependentMissions += 1;
+
+  // Unlock next Curiosity Card every 2 completed lessons
+  const newlyUnlockedCards = [];
+  const unlockedSet = new Set(profile.curiosity.unlockedCards || []);
+  const targetCardCount = Math.min(
+    CURIOSITY_CARDS_V2.length,
+    4 + Math.floor(profile.completedLessons.length / 2)
+  );
+  for (const card of CURIOSITY_CARDS_V2) {
+    if (unlockedSet.size >= targetCardCount) break;
+    if (!unlockedSet.has(card.id)) {
+      unlockedSet.add(card.id);
+      newlyUnlockedCards.push(card.id);
+    }
+  }
+  profile.curiosity.unlockedCards = [...unlockedSet];
+
+  const event = await db.logLearningEvent({
+    lessonId: lesson.lessonId,
+    missionId: lesson.lessonId,
+    seasonNumber: lesson.seasonNumber || 1,
+    subject: lesson.subject,
+    grade: lesson.grade || 3,
+    subSkill: lesson.subSkill,
+    atomId: lesson.subSkill,
+    passed: true,
+    firstTrySuccess: !hadMistake,
+    usedChineseHint: Boolean(usedChineseHint),
+    thinkingTimeMs: thinkingTimeMs || totalDurationMs,
     totalDurationMs,
-    debugEdits,
-    interactionSummary,
-    scaffolding,
-    errorTag: passed ? null : (errorTag || 'math_mismatch')
-  };
+    mood: state.activeSession?.mood || profile.moodToday || null,
+    sessionId: state.activeSession?.sessionId || null,
+    starsEarned: clampedStars,
+    scaffolding: {
+      switchedToZh: Boolean(usedChineseHint),
+      toggledBilingual: false,
+      hintsUsed: hadMistake ? 1 : 0
+    }
+  });
 
-  const savedEvent = await db.logLearningEvent(event);
-  state.recentEvents = [savedEvent, ...state.recentEvents].slice(0, 150);
-
-  if (state.atoms[atomId]) {
-    const updatedAtom = updateSkillAtomSM2(state.atoms[atomId], savedEvent);
-    state.atoms[atomId] = updatedAtom;
-    await db.putSkillAtom(updatedAtom);
-  }
-
-  if (!passed && savedEvent.errorTag) {
-    const isLang = Boolean(scaffolding.switchedToZh || scaffolding.toggledBilingual || scaffolding.ttsReplays >= 2);
-    await db.upsertErrorDiagnosis({
-      tag: savedEvent.errorTag,
-      atomId,
-      workshopId,
-      isLanguageBarrier: isLang
+  if (state.activeSession) {
+    state.activeSession.lessonsCount = (state.activeSession.lessonsCount || 0) + 1;
+    await db.saveSession({
+      ...state.activeSession,
+      endedAt: new Date().toISOString(),
+      synced: false
     });
-    state.errorDiagnoses = await db.getAllErrorDiagnoses();
+    state.sessions = await db.getAllSessions();
   }
 
-  state.profile.styleWeights = updateLearningStyleFingerprint(state.profile.styleWeights, savedEvent);
+  await db.saveProfile(profile);
+  state.recentEvents = [event, ...state.recentEvents].slice(0, 300);
 
-  const usedLangHelp = Boolean(scaffolding.switchedToZh || scaffolding.toggledBilingual);
-  state.profile.bilingualStats.totalMissions += passed ? 1 : 0;
-  if (passed && usedLangHelp) state.profile.bilingualStats.zhAssistMissions += 1;
-  if (passed && !usedLangHelp) state.profile.bilingualStats.itIndependentMissions += 1;
+  // Silent background sync if configured
+  syncNow(db, getVisibleLessons()).catch(() => {});
 
-  let acornGain = 0;
-  let xpGain = 0;
-  let leveledUpTo = null;
-  let newlyUnlockedCards = [];
+  return {
+    starsEarned: clampedStars,
+    coinsGain,
+    xpGain,
+    comboCount: state.comboCount,
+    newlyUnlockedCards
+  };
+}
 
-  if (passed) {
-    acornGain = attemptIndex === 1 ? 15 : 10;
-    xpGain = 18 + (tier - 1) * 6;
-    state.profile.economy.acorns += acornGain;
-    state.profile.economy.totalStars += attemptIndex === 1 ? 3 : 2;
-    state.profile.aiBrain.xp += xpGain;
-    state.profile.aiBrain.lessonsTaughtCount = (state.profile.aiBrain.lessonsTaughtCount ?? state.profile.aiBrain.algorithmsTaughtCount ?? 0) + 1;
-    state.profile.aiBrain.trainedExamplesCount += trainedExamplesDelta;
-
-    const oldLv = state.profile.aiBrain.level;
-    const newLv = calcAiBrainLevel(state.profile.aiBrain.xp);
-    state.profile.aiBrain.level = newLv;
-    if (newLv > oldLv) leveledUpTo = newLv;
-
-    if (!state.profile.completedMissions.includes(missionId)) {
-      state.profile.completedMissions.push(missionId);
-    }
-
-    newlyUnlockedCards = checkCuriosityUnlocks(
-      state.profile,
-      state.atoms,
-      state.aiLabExperiments.length
-    );
-
-    if (state.dailyCourse?.steps) {
-      let changed = false;
-      for (const st of state.dailyCourse.steps) {
-        if (!st.completed && (st.missionId === missionId || st.atomId === atomId || st.workshopId === workshopId)) {
-          st.completed = true;
-          changed = true;
-          break;
-        }
-      }
-      if (changed) await db.saveDailyCourse(state.dailyCourse);
-    }
-  }
-
+export async function saveCreativeWork({ lessonId, subject, titleIt, titleZh, noteText, dataUrl }) {
+  const rec = await db.saveCreation({
+    lessonId: lessonId || 'free_studio',
+    subject: subject || 'arte',
+    titleIt: titleIt || 'La mia creazione',
+    titleZh: titleZh || '我的创作',
+    noteText: String(noteText || '').trim().slice(0, 300),
+    dataUrl,
+    synced: false
+  });
+  state.creations = [rec, ...state.creations];
+  ensureDailyQuestsFresh(state.profile);
+  state.profile.dailyQuests.creationsDone += 1;
+  state.profile.economy.coins = (state.profile.economy.coins || 0) + 10;
+  state.profile.economy.acorns = state.profile.economy.coins;
   await db.saveProfile(state.profile);
   emit('hud');
-
-  // Fire-and-forget cloud sync if configured
-  syncNow(db).catch(() => {});
-
-  return { acornGain, xpGain, leveledUpTo, newlyUnlockedCards };
+  syncNow(db, getVisibleLessons()).catch(() => {});
+  return rec;
 }
 
-export async function recordAILabExperiment(exp) {
-  const saved = await db.logAILabExperiment(exp);
-  state.aiLabExperiments = [saved, ...state.aiLabExperiments];
-  state.profile.aiBrain.trainedExamplesCount += Number(exp.samplesProvided || 0);
-  checkCuriosityUnlocks(state.profile, state.atoms, state.aiLabExperiments.length);
+export async function claimMilestoneChest(chestId) {
+  if (state.profile.claimedChests.includes(chestId)) return null;
+  state.profile.claimedChests.push(chestId);
+  const bonusCoins = 30;
+  state.profile.economy.coins += bonusCoins;
+  state.profile.economy.acorns = state.profile.economy.coins;
   await db.saveProfile(state.profile);
-  emit('hud');
-  return saved;
+  emit('full');
+  return bonusCoins;
 }
 
-export async function markCuriosityCardRead(cardId) {
-  const readSet = new Set(state.profile.curiosity?.readCards || []);
-  if (!readSet.has(cardId)) {
-    readSet.add(cardId);
-    state.profile.curiosity.readCards = [...readSet];
-    await db.saveProfile(state.profile);
-    emit();
-  }
+export async function claimDailyQuestReward() {
+  ensureDailyQuestsFresh(state.profile);
+  if (state.profile.dailyQuests.claimed) return null;
+  state.profile.dailyQuests.claimed = true;
+  const bonus = 40;
+  state.profile.economy.coins += bonus;
+  state.profile.economy.acorns = state.profile.economy.coins;
+  await db.saveProfile(state.profile);
+  emit('full');
+  return bonus;
 }
 
-export async function unlockAndEquipShopItem(kind, itemId, cost) {
+export async function buyOrToggleDecor(decorId) {
+  const item = CASA_DECOR_CATALOG.find((d) => d.id === decorId);
+  if (!item) return { ok: false };
   const eco = state.profile.economy;
-  if (kind === 'decor') {
-    if (!eco.unlockedDecor.includes(itemId)) {
-      if (eco.acorns < cost) return { ok: false, reason: 'acorns' };
-      eco.acorns -= cost;
-      eco.unlockedDecor.push(itemId);
-      if (!eco.placedDecor.includes(itemId)) eco.placedDecor.push(itemId);
+  if (!eco.unlockedDecor.includes(decorId)) {
+    if (eco.coins < item.cost) return { ok: false, reason: 'coins' };
+    eco.coins -= item.cost;
+    eco.acorns = eco.coins;
+    eco.unlockedDecor.push(decorId);
+    eco.placedDecor.push(decorId);
+  } else {
+    if (eco.placedDecor.includes(decorId)) {
+      eco.placedDecor = eco.placedDecor.filter((x) => x !== decorId);
     } else {
-      if (eco.placedDecor.includes(itemId)) {
-        eco.placedDecor = eco.placedDecor.filter((id) => id !== itemId);
-      } else {
-        eco.placedDecor.push(itemId);
-      }
-    }
-  } else if (kind === 'accessory') {
-    if (!eco.unlockedAccessories.includes(itemId)) {
-      if (eco.acorns < cost) return { ok: false, reason: 'acorns' };
-      eco.acorns -= cost;
-      eco.unlockedAccessories.push(itemId);
-      eco.equippedAccessory = itemId;
-    } else {
-      eco.equippedAccessory = eco.equippedAccessory === itemId ? null : itemId;
+      eco.placedDecor.push(decorId);
     }
   }
   await db.saveProfile(state.profile);
-  emit();
+  emit('full');
   return { ok: true };
 }
 
-export async function toggleWorkshopFocus(workshopId) {
-  const list = new Set(state.profile.parentSettings?.focusWorkshops || []);
-  if (list.has(workshopId)) list.delete(workshopId);
-  else list.add(workshopId);
-  state.profile.parentSettings.focusWorkshops = [...list];
-  await db.saveProfile(state.profile);
-  await refreshDailyCourse();
-  emit();
-}
-
-export async function updateParentSettings({ breakMinutes, nickname, musicVolume, musicTrack }) {
-  if (breakMinutes !== undefined) state.profile.parentSettings.breakMinutes = Number(breakMinutes);
-  if (nickname !== undefined) state.profile.nickname = String(nickname).trim().slice(0, 24);
-  if (musicVolume !== undefined) {
-    state.profile.musicVolume = Math.max(0, Math.min(1, Number(musicVolume)));
-    setAudioSettings({ musicVolume: state.profile.musicVolume });
-  }
-  if (musicTrack === 'acnh' || musicTrack === 'village' || musicTrack === 'starlight') {
-    state.profile.musicTrack = musicTrack;
-    state.profile.musicTrackUserChosen = true;
-    setAudioSettings({ musicTrack });
+export async function buyOrEquipAccessory(accId) {
+  const item = PET_ACCESSORY_CATALOG.find((a) => a.id === accId);
+  if (!item) return { ok: false };
+  const eco = state.profile.economy;
+  if (!eco.unlockedAccessories.includes(accId)) {
+    if (eco.coins < item.cost) return { ok: false, reason: 'coins' };
+    eco.coins -= item.cost;
+    eco.acorns = eco.coins;
+    eco.unlockedAccessories.push(accId);
+    eco.equippedAccessory = accId;
+  } else {
+    eco.equippedAccessory = eco.equippedAccessory === accId ? null : accId;
   }
   await db.saveProfile(state.profile);
-  emit();
+  emit('full');
+  return { ok: true };
 }
 
-export async function importCurriculumPack(rawJson) {
-  const res = validateCurriculumPack(rawJson);
-  if (!res.valid) return res;
-  await db.saveCurriculumPack(res.pack);
+export async function markCuriosityCardRead(cardId) {
+  const set = new Set(state.profile.curiosity.readCards || []);
+  set.add(cardId);
+  state.profile.curiosity.readCards = [...set];
+  await db.saveProfile(state.profile);
+}
+
+export async function importPackJson(packObj) {
+  if (!packObj?.packId || !Array.isArray(packObj.lessons) || !packObj.lessons.length) {
+    return { ok: false, error: 'Invalid pack: need packId and lessons[]' };
+  }
+  await db.saveCurriculumPack({ ...packObj, enabled: true });
   state.packs = await db.getAllCurriculumPacks();
-  await refreshDailyCourse();
-  emit();
-  return { valid: true, pack: res.pack };
+  emit('full');
+  return { ok: true, count: packObj.lessons.length };
 }
 
-export async function importSampleBonusPack() {
-  return importCurriculumPack(SAMPLE_BONUS_PACK);
+export async function triggerCloudSync() {
+  state.syncStatus = 'syncing';
+  emit('hud');
+  const res = await syncNow(db, getVisibleLessons());
+  state.syncStatus = res.ok ? 'ok' : 'error';
+  if (res.pulledPacks > 0) {
+    state.packs = await db.getAllCurriculumPacks();
+  }
+  emit('full');
+  return res;
 }
 
-export async function toggleCurriculumPack(packId) {
-  const target = state.packs.find((p) => p.packId === packId);
-  if (!target) return;
-  target.enabled = target.enabled === false;
-  await db.saveCurriculumPack(target);
-  state.packs = await db.getAllCurriculumPacks();
-  await refreshDailyCourse();
-  emit();
-}
-
-export async function removeCurriculumPack(packId) {
-  await db.deleteCurriculumPack(packId);
-  state.packs = await db.getAllCurriculumPacks();
-  await refreshDailyCourse();
-  emit();
+export async function resetAllLocalData() {
+  await db.resetDatabase();
+  await loadAppState();
 }

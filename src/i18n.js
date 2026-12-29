@@ -1,305 +1,247 @@
 /**
- * Bilingual Dictionary & Helpers (Default: Italian, 1-tap toggle IT / IT+ZH / ZH)
- * Authentic Italian Classe 3ª Primaria math vocabulary throughout.
+ * Bilingual Dictionary (Italian primary + Chinese scaffold)
+ * Strict 100% key parity between DICT.it and DICT.zh.
  */
 
 export const DICT = {
   it: {
-    appTitle: 'Borgo Magico AI',
-    appSubtitle: 'Matematica e Apprendista AI',
+    appTitle: 'Borgo Magico',
+    tabMap: 'Mappa',
+    tabLessons: 'Lezioni',
+    tabDiary: 'Diario',
+    tabCasa: 'Casa',
+    parentBtn: 'Genitori',
     homeBtn: 'Mappa',
-    acornsLabel: 'Ghiande Stella',
-    soundOn: 'Audio ON',
-    soundOff: 'Audio OFF',
+    soundOn: 'Effetti ON',
+    soundOff: 'Effetti OFF',
     musicOn: 'Musica ON',
     musicOff: 'Musica OFF',
     ttsOn: 'Voce ON',
     ttsOff: 'Voce OFF',
-    parentBtn: 'Genitori',
-    langIt: 'IT',
-    langBoth: '双语',
-    langZh: '中文',
 
     // Onboarding
-    onboardTitle: 'Benvenuta a Borgo Magico AI!',
-    onboardLead: 'Scegli il tuo piccolo apprendista AI: all’inizio è un po’ pasticcione, sarai tu la sua Maestra insegnandogli la matematica con giochi interattivi e tanti esempi!',
+    onboardTitle: 'Benvenuta sull’Isola delle Scoperte!',
+    onboardLead: 'Scegli il tuo compagno di viaggio e parti tra Matematica, Logica, Scienze e Arte con giochi interattivi e disegni liberi!',
     petLumiName: 'Lumi la Volpina',
-    petLumiDesc: 'Curiosa e vivace, adora esplorare le stelle e imparare le tabelline con te.',
+    petLumiDesc: 'Curiosa e vivace, adora gli esperimenti e i pattern logici.',
     petMochiName: 'Mochi la Gattina',
-    petMochiDesc: 'Dolce e attenta, ama i puzzle geometrici, le frazioni e gli esperimenti.',
-    nicknameLabel: 'Il tuo nome da Maestra (facoltativo, salvato solo qui):',
+    petMochiDesc: 'Creativa e dolce, ama la pittura, i colori e la geometria.',
+    nicknameLabel: 'Soprannome (opzionale, salvato solo sul tuo dispositivo):',
     nicknamePlaceholder: 'Es. Piccola Esploratrice',
     startAdventureBtn: 'Inizia l’avventura!',
 
-    // Town Map & Daily Course
-    townWelcome: 'Ciao {name}! Cosa insegniamo oggi a {pet}?',
-    focusRibbon: 'Focus di oggi',
-    dailyTitle: 'Percorso di Oggi (15 min su misura)',
-    dailySubtitle: 'Creato automaticamente dal database di apprendimento in base ai tuoi progressi.',
-    dailyStepReview: '1. Riscaldamento',
-    dailyStepFocus: '2. Obiettivo Speciale',
-    dailyStepCuriosity: '3. Scoperta AI',
-    dailyStartBtn: 'Vai!',
-    dailyDoneBadge: 'Completato!',
-    masteryLabel: 'Padronanza',
-    tierBadge: 'Liv.{tier}',
+    // Mood & Streak & Quests
+    moodTitle: 'Come ti senti oggi?',
+    moodCuriosa: 'Curiosa',
+    moodCalma: 'Calma',
+    moodStanca: 'Un po’ stanca',
+    streakTitle: 'Serie giornaliera',
+    streakDays: '{n} giorni',
+    dailyQuestsTitle: 'Sfide del giorno',
+    questLessons: 'Completa 2 lezioni',
+    questCreative: 'Crea 1 disegno nel Diario',
+    questIndep: '1 lezione senza aiuto ZH',
+    claimReward: 'Apri baule (+40)',
+    claimedLabel: 'Preso!',
+    reviewTitle: 'Da riprovare',
+    reviewEmpty: 'Nessun errore da rivedere!',
+    startBubble: 'INIZIA',
 
-    // Workshops
-    ws_bakery_title: 'La Panetteria Magica',
-    ws_bakery_sub: 'Tabelline, Valore Posizionale e Calcoli',
-    ws_library_title: 'Biblioteca dei Problemi',
-    ws_library_sub: 'Problemi 1–2 passi e Logica',
-    ws_garden_title: 'Il Giardino Geometrico',
-    ws_garden_sub: 'Coordinate, Angoli e Simmetria',
-    ws_market_title: 'Mercato delle Frazioni',
-    ws_market_sub: 'Frazioni, Euro e Orologio',
-    ws_lab_title: 'Laboratorio Curiosità AI',
-    ws_lab_sub: 'Probabilità e Addestra l’IA',
+    // Subjects
+    filterAll: 'Tutte',
+    subj_matematica: 'Matematica',
+    subj_logica: 'Logica & IA',
+    subj_scienze: 'Scienze',
+    subj_arte: 'Arte',
+    grade4Badge: '4ª Primaria',
 
-    // Dock
-    dockBrainTitle: 'Cervello AI',
-    dockBrainSub: 'Liv.{level} · Abilità e Armadio',
-    dockShopTitle: 'Bottega Magica',
-    dockShopSub: 'Decora il borgo e l’amico',
-    dockCuriosityTitle: 'Libro Curiosità',
-    dockCuriositySub: '{unlocked}/12 Scoperte sbloccate',
+    // Lesson Runner
+    checkBtn: 'CONTROLLA',
+    continueBtn: 'CONTINUA',
+    retryBtn: 'RIPROVA',
+    zhHintBtn: '中文提示',
+    listenBtn: 'Ascolta',
+    predictBadge: 'Indovina prima (+6 monete bonus)!',
+    predictSkip: 'Salta previsione',
+    studioTitle: 'Tocca alla fantasia! Il mio laboratorio',
+    studioSaveBtn: 'Salva nel Diario (+10)',
+    studioClearBtn: 'Pulisci',
+    studioUndoBtn: 'Annulla',
+    studioMirrorLabel: 'Pennello specchio',
+    studioNotePlaceholder: 'Scrivi la tua idea o scoperta…',
+    lessonWonTitle: 'Missione compiuta!',
+    lessonWonBody: 'Ottimo lavoro con {pet}: +{stars} stelle, +{coins} monete e +{xp} XP!',
+    comboBadge: 'Combo ×{n}',
+    nextLessonBtn: 'Prossima lezione',
 
-    // Interactive Controls
-    hintBtn: 'Suggerimento',
-    closeBtn: 'Chiudi',
-
-    // Mission Controls & Celebration
-    nextMissionBtn: 'Prossima sfida',
-    retryBtn: 'Riprova subito',
-    missionWonTitle: 'Bravissima Maestra!',
-    missionWonBody: '{pet} ha imparato questa lezione e ha guadagnato +{acorns} Ghiande Stella e +{xp} XP AI!',
-    newCardUnlocked: 'Nuova Carta Curiosità sbloccata!',
-    tierUpBanner: 'Livello salito al Liv.{tier}!',
-    speakPrompt: 'Ascolta la missione',
-
-    // AI Brain
-    brainTitle: 'Il Cervello AI di {pet}',
-    brainSubtitle: 'Ogni sfida di matematica e ogni esempio che le dai fa crescere la sua rete neurale magica!',
-    brainAlgosLabel: 'Sfide insegnate',
-    brainSamplesLabel: 'Esempi AI forniti',
-    brainClosetTitle: 'Armadio degli Accessori',
-    brainNoAcc: 'Nessun accessorio sbloccato ancora — visita la Bottega!',
+    // Diary & Casa
+    diaryTitle: 'Il mio Diario di Esplorazione',
+    diaryProgressTab: 'Progressi',
+    diaryArtTab: 'Le mie creazioni',
+    diaryCardsTab: 'Curiosità (16)',
+    diaryNoArt: 'Disegna alla fine di una lezione per riempire la tua galleria!',
+    curiosityLocked: 'Completa altre lezioni per sbloccare questo segreto!',
+    casaTitle: 'Casa e Giardino',
+    casaDecorTab: 'Costruisci',
+    casaOutfitTab: 'Vestiti',
+    casaSwitchPet: 'Cambia amico',
+    buyBtn: 'Sblocca ({cost})',
+    placeBtn: 'Metti in giardino',
+    removeBtn: 'Togli',
     equipBtn: 'Indossa',
     equippedBtn: 'Indossato',
-
-    // Shop
-    shopTitle: 'La Bottega del Borgo Magico',
-    shopDecorTitle: 'Decorazioni per il Borgo',
-    shopAccTitle: 'Accessori per {pet}',
-    buyBtn: 'Sblocca ({cost} 🌰)',
-    placeBtn: 'Metti in mappa',
-    removeBtn: 'Togli da mappa',
-    notEnoughAcorns: 'Servono altre Ghiande Stella! Completa una sfida per guadagnarne.',
-
-    // Curiosity Book
-    curiosityTitle: 'Enciclopedia delle Curiosità Matematiche & AI',
-    curiosityLocked: 'Continua a esplorare le botteghe per sbloccare questo segreto!',
-
-    // Break Reminder
-    breakTitle: 'Piccola Pausa Occhi!',
-    breakBody: 'Hai insegnato benissimo a {pet} per {mins} minuti! Alzati, bevi un sorso d’acqua, guarda lontano fuori dalla finestra e poi torna quando vuoi.',
-    breakContinueBtn: 'Ho riposato, continuiamo!',
+    notEnoughCoins: 'Servono altre monete! Completa una lezione.',
 
     // Parent Corner
-    gateTitle: 'Angolo Genitori',
-    gateSubtitle: 'Risolvi questa moltiplicazione da grandi per entrare:',
+    gateTitle: 'Area Genitori',
+    gateSubtitle: 'Risolvi questa moltiplicazione per entrare:',
     gateError: 'Ops, riprova il calcolo!',
-    parentTitle: 'Angolo Genitori & Motore Adattivo',
-    tabProfile: 'Profilo & Diagnosi',
-    tabCourses: 'Percorso & Pacchetti',
-    tabIteration: 'Dati & Iterazione AI',
-    tabCloud: 'Cloud & Impostazioni',
-    styleTitle: 'Impronta dello Stile di Apprendimento',
-    langDiagTitle: 'Analisi Lingua Italiana vs Matematica',
-    atomsTitle: 'Mappa dei 24 Atomi di Competenza (3ª Primaria + SM-2)',
-    weakTagsTitle: 'Segnali di Errore Ricorrenti',
-    focusWorkshopsTitle: 'Focus di Oggi (evidenzia sulla mappa)',
-    regenCourseBtn: 'Rigenera Percorso di Oggi',
-    importPackTitle: 'Importa Pacchetto Corso Su Misura (.json)',
-    loadDemoPackBtn: 'Carica Pacchetto Demo (Sfide d’Autunno)',
-    exportJsonBtn: 'Esporta Pacchetto Iterazione AI (.json)',
-    exportMdBtn: 'Scarica Report Leggibile (.md)',
-    exportBackupBtn: 'Backup Completo DB (.json)',
-    restoreBackupBtn: 'Ripristina Backup DB (.json)',
-    syncTitle: 'Sincronizzazione Cloud Opzionale (Supabase Free)',
-    syncSaveBtn: 'Salva Configurazione',
-    syncTestBtn: 'Verifica Connessione',
-    syncNowBtn: 'Sincronizza Ora',
-    syncClearBtn: 'Disconnetti Cloud',
-    downloadSqlBtn: 'Scarica schema.sql',
-    breakSettingLabel: 'Promemoria pausa occhi:',
+    parentTitle: 'Analisi Settimanale & Impostazioni Genitori',
+    tabReport: 'Report Settimanale',
+    tabGradePacks: '3ª–4ª e Pacchetti',
+    tabGallery: 'Opere & Registro',
+    tabCloudAudio: 'Cloud & Audio',
+    grade4ToggleLabel: 'Sblocca espansione 4ª Primaria (+16 lezioni con divisione pratica, decimali e area)',
+    downloadMdBtn: 'Scarica Report (.md)',
+    exportJsonBtn: 'Esporta Backup (.json)',
+    restoreJsonBtn: 'Ripristina Backup (.json)',
+    importPackTitle: 'Importa Pacchetto JSON',
+    gasTitle: 'Sincronizzazione Google Apps Script & Report Domenicale',
+    gasSaveBtn: 'Salva',
+    gasTestBtn: 'Test',
+    gasSyncBtn: 'Sincronizza ora',
+    gasReportBtn: 'Invia report ora',
+    gasClearBtn: 'Disconnetti',
     musicSettingLabel: 'Musica di sottofondo:',
-    trackAcnh: 'Isola del Borgo (Bossa stile Animal Crossing)',
-    trackVillage: 'Valzer del Borgo (Carillon caldo)',
-    trackStarlight: 'Stelle Calme (Relax per studiare)',
+    trackAcnh: 'Isola Bossa (stile Animal Crossing)',
+    trackVillage: 'Carillon del Borgo',
+    trackStarlight: 'Stelle Calme',
     musicVolumeLabel: 'Volume musica',
-    voiceStudioTitle: 'Voce Naturale AI (stile compagna affettuosa)',
-    voiceModeLocal: 'Voce Neurale Dispositivo (Gratis)',
-    voiceModeCloud: 'Voce Cloud AI (Opzionale / Proxy Doubao-OpenAI)',
-    voiceItLabel: 'Voce Italiana:',
-    voiceZhLabel: 'Voce Cinese:',
-    voiceAutoBest: 'Auto-Migliore (Neurale / Naturale)',
+    voiceStudioTitle: 'Voce naturale AI',
     voiceTestItBtn: 'Prova Italiano',
     voiceTestZhBtn: 'Prova Cinese',
-    voiceIpadTip: 'Suggerimento iPad: in Impostazioni → Accessibilità → Contenuti letti → Voci, scarica la voce Migliorata/Siri per un tono ancora più umano!',
-    cloudTtsHint: 'Supporta API OpenAI (gpt-4o-mini-tts) o un proxy personalizzato (es. Doubao). Le frasi vengono salvate in cache locale.',
-    cloudTtsSaveBtn: 'Salva Voce Cloud',
-    cloudTtsTestBtn: 'Prova Voce Cloud',
-    resetAllBtn: 'Azzera tutti i dati locali'
+    resetAllBtn: 'Azzera dati locali',
+    closeBtn: 'Chiudi'
   },
 
   zh: {
-    appTitle: 'Borgo Magico AI · 萌宠魔法数学镇',
-    appSubtitle: '意大利三年级趣味数学 × AI 小学徒',
-    homeBtn: '小镇地图',
-    acornsLabel: '星光橡果',
+    appTitle: '探索岛',
+    tabMap: '闯关地图',
+    tabLessons: '课程目录',
+    tabDiary: '探险日记',
+    tabCasa: '萌宠家园',
+    parentBtn: '家长周报',
+    homeBtn: '地图',
     soundOn: '音效开',
     soundOff: '音效关',
-    musicOn: '背景音乐开',
-    musicOff: '背景音乐关',
+    musicOn: '音乐开',
+    musicOff: '音乐关',
     ttsOn: '朗读开',
     ttsOff: '朗读关',
-    parentBtn: '家长角',
-    langIt: 'IT',
-    langBoth: '双语',
-    langZh: '中文',
 
     // Onboarding
-    onboardTitle: '欢迎来到萌宠魔法数学镇！',
-    onboardLead: '选一只你的专属 AI 小学徒吧！它一开始还有点小迷糊，需要你当它的“小老师”，用好玩的互动和生活例子教会它数学与 AI 思考！',
-    petLumiName: 'AI 小狐狸 · 露米 (Lumi)',
-    petLumiDesc: '好奇心满满，最喜欢在星空下和你一起用点阵饼干探索乘法秘密。',
-    petMochiName: 'AI 小猫咪 · 麻薯 (Mochi)',
-    petMochiDesc: '细心又温柔，喜欢用披萨切分和几何画板和大家一起探索规律。',
-    nicknameLabel: '小老师昵称（可选，仅保存在当前设备本地）：',
+    onboardTitle: '欢迎来到 3–4 年级探索岛！',
+    onboardLead: '选一只你的萌宠伙伴，一起在数学、逻辑、科学和艺术四座岛屿闯关、做实验、画画创作吧！',
+    petLumiName: 'Lumi 小狐狸',
+    petLumiDesc: '好奇心满满，最爱科学小实验与侦探推理。',
+    petMochiName: 'Mochi 小猫咪',
+    petMochiDesc: '温柔爱画画，最擅长调色、对称与几何魔法。',
+    nicknameLabel: '小探索家昵称（仅保存在本机）：',
     nicknamePlaceholder: '比如：小小探索家',
-    startAdventureBtn: '开启魔法探险！',
+    startAdventureBtn: '开启探险！',
 
-    // Town Map & Daily Course
-    townWelcome: '你好 {name}！今天想教 {pet} 什么本领呢？',
-    focusRibbon: '今日重点',
-    dailyTitle: '今日定制微课程（15 分钟专属路线）',
-    dailySubtitle: '学习数据库会根据你的掌握度、遗忘曲线和最喜欢的学习方式自动排课。',
-    dailyStepReview: '1. 记忆热身',
-    dailyStepFocus: '2. 专项突破',
-    dailyStepCuriosity: '3. 奇思探索',
-    dailyStartBtn: '出发！',
-    dailyDoneBadge: '已完成！',
-    masteryLabel: '掌握度',
-    tierBadge: '难度 Lv.{tier}',
+    // Mood & Streak & Quests
+    moodTitle: '今天出发前心情怎么样？',
+    moodCuriosa: '好奇满满',
+    moodCalma: '平静放松',
+    moodStanca: '有点累',
+    streakTitle: '连续学习火焰',
+    streakDays: '{n} 天',
+    dailyQuestsTitle: '今日 3 项小任务',
+    questLessons: '完成 2 节探索课',
+    questCreative: '在日记保存 1 幅作品',
+    questIndep: '1 关不点中文独立完成',
+    claimReward: '领宝箱 (+40)',
+    claimedLabel: '已领取',
+    reviewTitle: '错题再挑战',
+    reviewEmpty: '目前没有需要重练的题目！',
+    startBubble: '开始',
 
-    // Workshops
-    ws_bakery_title: '魔法烘焙坊',
-    ws_bakery_sub: '点心乘法阵、数位与加减进退位',
-    ws_library_title: '谜语图书馆',
-    ws_library_sub: '一两步应用题与逻辑推理',
-    ws_garden_title: '星光几何花园',
-    ws_garden_sub: '坐标网格、周长、角与对称',
-    ws_market_title: '魔法集市与披萨屋',
-    ws_market_sub: '分数切分、欧元找零与时钟',
-    ws_lab_title: '奇思妙想 AI 实验室',
-    ws_lab_sub: '概率实验与训练真实 AI 小大脑',
+    // Subjects
+    filterAll: '全部',
+    subj_matematica: '数学',
+    subj_logica: '逻辑与 AI',
+    subj_scienze: '科学',
+    subj_arte: '艺术',
+    grade4Badge: '4 年级',
 
-    // Dock
-    dockBrainTitle: 'AI 小大脑',
-    dockBrainSub: 'Lv.{level} · 技能图谱与换装',
-    dockShopTitle: '小镇装扮铺',
-    dockShopSub: '用橡果装点小镇和萌宠',
-    dockCuriosityTitle: '好奇心百科',
-    dockCuriositySub: '已解锁 {unlocked}/12 张奥秘卡',
+    // Lesson Runner
+    checkBtn: '检查答案',
+    continueBtn: '继续',
+    retryBtn: '再想一次',
+    zhHintBtn: '中文提示',
+    listenBtn: '朗读',
+    predictBadge: '先猜一猜，猜对奖 +6 金币！',
+    predictSkip: '直接作答',
+    studioTitle: '想象力时间！我的创作室',
+    studioSaveBtn: '存入日记 (+10)',
+    studioClearBtn: '清空',
+    studioUndoBtn: '撤销',
+    studioMirrorLabel: '镜像对称画笔',
+    studioNotePlaceholder: '写下你的奇思妙想…',
+    lessonWonTitle: '关卡完成啦！',
+    lessonWonBody: '和 {pet} 一起拿下 +{stars} 颗星、+{coins} 金币、+{xp} 经验！',
+    comboBadge: '思考连击 ×{n}',
+    nextLessonBtn: '下一关',
 
-    // Interactive Controls
-    hintBtn: '小提示',
-    closeBtn: '关闭',
-
-    // Mission Controls & Celebration
-    nextMissionBtn: '下一关挑战',
-    retryBtn: '再试一次',
-    missionWonTitle: '小老师太棒啦！',
-    missionWonBody: '{pet} 学会了这节魔法课！奖励 +{acorns} 颗星光橡果 和 +{xp} 点 AI 经验值！',
-    newCardUnlocked: '解锁了新的好奇心百科卡！',
-    tierUpBanner: '实力提升！自动升级到 Lv.{tier}！',
-    speakPrompt: '朗读题目',
-
-    // AI Brain
-    brainTitle: '{pet} 的 AI 小大脑',
-    brainSubtitle: '你教的每一道数学挑战、喂的每一个样本，都在让它的神经网络发光长大！',
-    brainAlgosLabel: '已掌握数学关卡',
-    brainSamplesLabel: '累计喂养训练样本',
-    brainClosetTitle: '萌宠装扮衣橱',
-    brainNoAcc: '还没有解锁饰品哦，快去小镇装扮铺逛逛吧！',
-    equipBtn: '戴上它',
+    // Diary & Casa
+    diaryTitle: '我的探险日记与作品集',
+    diaryProgressTab: '进度与错题',
+    diaryArtTab: '我的创作',
+    diaryCardsTab: '好奇心百科 (16)',
+    diaryNoArt: '每节课最后画一幅画，这里就会变成你的个人画廊！',
+    curiosityLocked: '继续闯关就能解锁这张好奇心奥秘卡！',
+    casaTitle: '萌宠家园与换装',
+    casaDecorTab: '建造装饰',
+    casaOutfitTab: '萌宠换装',
+    casaSwitchPet: '切换伙伴',
+    buyBtn: '解锁 ({cost})',
+    placeBtn: '摆进花园',
+    removeBtn: '收起',
+    equipBtn: '佩戴',
     equippedBtn: '已佩戴',
-
-    // Shop
-    shopTitle: '魔法小镇装扮铺',
-    shopDecorTitle: '小镇风景装饰',
-    shopAccTitle: '{pet} 的可爱配饰',
-    buyBtn: '解锁 ({cost} 🌰)',
-    placeBtn: '放到地图上',
-    removeBtn: '暂时收起',
-    notEnoughAcorns: '星光橡果还不够哦，先去工坊教小伙伴闯一关吧！',
-
-    // Curiosity Book
-    curiosityTitle: '趣味数学 × AI 好奇心百科',
-    curiosityLocked: '继续去各个工坊探索闯关，就能揭开这个魔法秘密！',
-
-    // Break Reminder
-    breakTitle: '护眼休息时间到！',
-    breakBody: '你已经专注陪 {pet} 学习了 {mins} 分钟啦！站起来伸个懒腰、喝口水、看看窗外绿树，休息好再继续探险吧。',
-    breakContinueBtn: '休息好了，继续出发！',
+    notEnoughCoins: '金币还不够哦，先去完成一关吧！',
 
     // Parent Corner
-    gateTitle: '家长角入口验证',
-    gateSubtitle: '请解答这道乘法题以进入家长控制台：',
-    gateError: '算错啦，再算一次试试！',
-    parentTitle: '家长控制台 & 自适应课程迭代引擎',
-    tabProfile: '能力画像与诊断',
-    tabCourses: '今日课程与课包',
-    tabIteration: '数据导出与迭代',
-    tabCloud: '云同步与设置',
-    styleTitle: '学习风格偏好指纹 (动态测算)',
-    langDiagTitle: '意大利语审题 vs 数学运算对比诊断',
-    atomsTitle: '24 个三年级核心知识原子 (含 SM-2 复习周期)',
-    weakTagsTitle: '高频错因追踪',
-    focusWorkshopsTitle: '设置“今日重点”（会在地图标出金色丝带）',
-    regenCourseBtn: '立即重新生成今日定制课程',
-    importPackTitle: '热导入定制课程包 (.json)',
-    loadDemoPackBtn: '一键加载示例拓展课包（秋季思维包）',
-    exportJsonBtn: '导出 AI 课程迭代数据包 (.json)',
-    exportMdBtn: '下载可读诊断报告 (.md)',
-    exportBackupBtn: '导出完整本地数据库备份 (.json)',
-    restoreBackupBtn: '恢复数据库备份 (.json)',
-    syncTitle: '可选云端多设备同步 (Supabase 免费版)',
-    syncSaveBtn: '保存配置',
-    syncTestBtn: '测试连接',
-    syncNowBtn: '立即同步',
-    syncClearBtn: '断开云端同步',
-    downloadSqlBtn: '下载建表脚本 schema.sql',
-    breakSettingLabel: '护眼休息提醒间隔：',
-    musicSettingLabel: '背景音乐曲风与音量：',
+    gateTitle: '家长角验证',
+    gateSubtitle: '请解答这道乘法题以进入家长后台：',
+    gateError: '算错啦，再试一次！',
+    parentTitle: '周报数据分析 & 家长控制台',
+    tabReport: '本周周报',
+    tabGradePacks: '3–4 年级与课包',
+    tabGallery: '作品与记录',
+    tabCloudAudio: '云端周报与音色',
+    grade4ToggleLabel: '开启 4 年级跃升扩展（+16 关：含生活除法、小数、面积与高阶科艺逻辑）',
+    downloadMdBtn: '下载周报 (.md)',
+    exportJsonBtn: '导出备份 (.json)',
+    restoreJsonBtn: '恢复备份 (.json)',
+    importPackTitle: '导入定制 JSON 课包',
+    gasTitle: 'Google Apps Script 云端同步与周日自动周报',
+    gasSaveBtn: '保存',
+    gasTestBtn: '测试连接',
+    gasSyncBtn: '立即同步',
+    gasReportBtn: '立即发送周报',
+    gasClearBtn: '断开',
+    musicSettingLabel: '背景音乐曲风：',
     trackAcnh: '动森风晴日小镇吉他（推荐）',
     trackVillage: '小镇八音盒圆舞曲',
     trackStarlight: '星空轻柔伴读',
     musicVolumeLabel: '背景音乐音量',
-    voiceStudioTitle: '拟人化 AI 语音设置（如豆包般温暖自然）',
-    voiceModeLocal: '设备神经网络人声（免费免配置）',
-    voiceModeCloud: '云端超拟人 AI 语音（可选 / 豆包·OpenAI 代理）',
-    voiceItLabel: '意大利语音色：',
-    voiceZhLabel: '中文音色：',
-    voiceAutoBest: '自动优选最佳真人/神经网络音色',
+    voiceStudioTitle: '拟人化 AI 语音',
     voiceTestItBtn: '试听意语',
     voiceTestZhBtn: '试听中文',
-    voiceIpadTip: 'iPad 小贴士：去 iPad「设置 → 辅助功能 → 朗读内容 → 声音」免费下载中文和意大利语“优化/Siri”音色，声音会超级像真人！',
-    cloudTtsHint: '兼容 OpenAI (gpt-4o-mini-tts) 或自定义豆包 TTS 代理接口。已合成过的语音会自动缓存在本机。',
-    cloudTtsSaveBtn: '保存云端语音配置',
-    cloudTtsTestBtn: '试听云端拟人语音',
-    resetAllBtn: '清空本地全部学习数据'
+    resetAllBtn: '清空本地全部数据',
+    closeBtn: '关闭'
   }
 };
 
@@ -310,49 +252,36 @@ export function getLang() {
 }
 
 export function setLang(mode) {
-  if (mode === 'it' || mode === 'both' || mode === 'zh') {
-    currentMode = mode;
-  }
-}
-
-function interpolate(str, vars = {}) {
-  return String(str).replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : `{${k}}`));
-}
-
-export function t(key, vars = {}) {
-  const langKey = currentMode === 'zh' ? 'zh' : 'it';
-  const raw = DICT[langKey]?.[key] ?? DICT.it[key] ?? key;
-  return interpolate(raw, vars);
-}
-
-export function tLang(lang, key, vars = {}) {
-  const raw = DICT[lang]?.[key] ?? DICT.it[key] ?? key;
-  return interpolate(raw, vars);
+  if (mode === 'it' || mode === 'both' || mode === 'zh') currentMode = mode;
 }
 
 export function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+export function t(key, vars = {}) {
+  const dict = DICT[currentMode === 'zh' ? 'zh' : 'it'];
+  let val = dict[key] ?? DICT.it[key] ?? key;
+  for (const [k, v] of Object.entries(vars)) {
+    val = val.replaceAll(`{${k}}`, String(v));
+  }
+  return val;
 }
 
 export function biText(itStr, zhStr, { inline = false } = {}) {
-  const safeIt = escapeHtml(itStr || '');
-  const safeZh = escapeHtml(zhStr || '');
-  if (currentMode === 'zh') return safeZh;
-  if (currentMode === 'it') return safeIt;
+  const itSafe = escapeHtml(itStr);
+  const zhSafe = escapeHtml(zhStr);
+  if (currentMode === 'it') return itSafe;
+  if (currentMode === 'zh') return zhSafe;
   if (inline) {
-    return `<span class="bilingual-inline"><span>${safeIt}</span><span class="bi-sub">· ${safeZh}</span></span>`;
+    return `<span class="bilingual-inline"><span>${itSafe}</span><span class="bi-sub">${zhSafe}</span></span>`;
   }
-  return `<span class="bilingual"><span>${safeIt}</span><span class="bi-sub">${safeZh}</span></span>`;
-}
-
-export function renderBilingual(key, vars = {}, opts = {}) {
-  const itVal = tLang('it', key, vars);
-  const zhVal = tLang('zh', key, vars);
-  return biText(itVal, zhVal, opts);
+  return `<span class="bilingual"><span>${itSafe}</span><span class="bi-sub">${zhSafe}</span></span>`;
 }
 
 export function pickSpeechText(itStr, zhStr) {

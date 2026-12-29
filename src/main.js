@@ -1,6 +1,5 @@
 import {
   loadAppState,
-  getState,
   subscribe,
   navigate,
   completeOnboarding,
@@ -8,92 +7,96 @@ import {
   toggleSound,
   toggleMusic,
   toggleTts,
-  getPetName,
-  getPetImage
+  getPetName
 } from './state.js';
 import { t, getLang, escapeHtml } from './i18n.js';
 import { playSfx, initBgmUnlockHook } from './audio.js';
-import { renderTownMap } from './components/TownMap.js';
-import { renderAIBrainView } from './components/AIBrainView.js';
-import { renderTownShopView } from './components/TownShopView.js';
-import { renderCuriosityBook } from './components/CuriosityBook.js';
+import { renderPathMapView } from './components/PathMapView.js';
+import { renderLessonsBrowserView } from './components/LessonsBrowserView.js';
+import { renderDiaryView } from './components/DiaryView.js';
+import { renderCasaView } from './components/CasaView.js';
+import { renderLessonPlayer } from './components/LessonPlayer.js';
 import { renderParentCorner, resetParentGate } from './components/ParentCorner.js';
-import { BUILTIN_MISSION_CATALOG, renderWorkshopView, notifyWorkshopLanguageChange } from './workshops/index.js';
 
 const appEl = document.getElementById('app');
 
 function renderHud(s) {
   const mode = getLang();
-  const petName = getPetName();
-  const petImg = getPetImage();
-  const showHome = s.activeView !== 'map' && s.activeView !== 'onboarding';
   const musicOn = s.profile.musicOn !== false;
+  const streakDays = s.profile.streak?.currentDays || 0;
+  const stars = s.profile.economy?.totalStars || 0;
+  const coins = s.profile.economy?.coins || 0;
 
   const hud = document.createElement('header');
   hud.className = 'top-hud';
   hud.innerHTML = `
     <div class="hud-group">
-      ${
-        showHome
-          ? `<button type="button" class="btn btn-soft btn-sm" id="hud-home-btn">🗺️ ${escapeHtml(t('homeBtn'))}</button>`
-          : `<span style="font-family:var(--font-display);font-weight:700;font-size:1.12rem;">✨ ${escapeHtml(t('appTitle'))}</span>`
-      }
-      ${
-        s.profile.onboarded
-          ? `<button type="button" class="hud-pill" id="hud-pet-btn" style="cursor:pointer;">
-              <img class="hud-pet-thumb" src="${petImg}" alt="${escapeHtml(petName)}" />
-              <span>${escapeHtml(petName)} · Lv.${s.profile.aiBrain.level}</span>
-            </button>`
-          : ''
-      }
+      <button type="button" class="hud-brand" id="hud-brand-btn">
+        <span style="font-size:1.3rem;">🦊</span>
+        <span>${escapeHtml(t('appTitle'))}</span>
+      </button>
       ${
         s.profile.onboarded
-          ? `<span class="hud-pill" title="${escapeHtml(t('acornsLabel'))}">🌰 ${s.profile.economy.acorns}</span>`
+          ? `<nav class="hud-tabs" aria-label="Main navigation">
+              <button type="button" class="hud-tab ${s.activeView === 'map' ? 'active' : ''}" data-nav="map">🗺️ ${escapeHtml(t('tabMap'))}</button>
+              <button type="button" class="hud-tab ${s.activeView === 'lessons' ? 'active' : ''}" data-nav="lessons">📚 ${escapeHtml(t('tabLessons'))}</button>
+              <button type="button" class="hud-tab ${s.activeView === 'diary' ? 'active' : ''}" data-nav="diary">📓 ${escapeHtml(t('tabDiary'))}</button>
+              <button type="button" class="hud-tab ${s.activeView === 'casa' ? 'active' : ''}" data-nav="casa">🏡 ${escapeHtml(t('tabCasa'))}</button>
+            </nav>`
           : ''
       }
     </div>
 
     <div class="hud-group">
+      ${
+        s.profile.onboarded
+          ? `<span class="hud-stat streak-hot" title="${escapeHtml(t('streakTitle'))}">🔥 ${streakDays}</span>
+             <span class="hud-stat stars-pill">⭐ ${stars}</span>
+             <span class="hud-stat">🪙 ${coins}</span>`
+          : ''
+      }
+
       <div class="lang-switch" role="group" aria-label="Language mode">
         <button type="button" class="lang-btn ${mode === 'it' ? 'active' : ''}" data-lang-mode="it">IT</button>
         <button type="button" class="lang-btn ${mode === 'both' ? 'active' : ''}" data-lang-mode="both">双语</button>
         <button type="button" class="lang-btn ${mode === 'zh' ? 'active' : ''}" data-lang-mode="zh">中文</button>
       </div>
 
-      <button type="button" class="btn ${musicOn ? 'btn-honey' : 'btn-soft'} btn-sm btn-icon" id="hud-music-btn" title="${escapeHtml(musicOn ? t('musicOn') : t('musicOff'))}" aria-label="${escapeHtml(musicOn ? t('musicOn') : t('musicOff'))}">
+      <button type="button" class="btn ${musicOn ? 'btn-honey' : 'btn-soft'} btn-sm btn-icon" id="hud-music-btn" title="${escapeHtml(musicOn ? t('musicOn') : t('musicOff'))}">
         ${musicOn ? '🎼' : '🔇'}
       </button>
-      <button type="button" class="btn btn-soft btn-sm btn-icon" id="hud-sound-btn" title="${escapeHtml(s.profile.soundOn ? t('soundOn') : t('soundOff'))}" aria-label="${escapeHtml(s.profile.soundOn ? t('soundOn') : t('soundOff'))}">
+      <button type="button" class="btn btn-soft btn-sm btn-icon" id="hud-sound-btn" title="${escapeHtml(s.profile.soundOn ? t('soundOn') : t('soundOff'))}">
         ${s.profile.soundOn ? '🔔' : '🔕'}
       </button>
-      <button type="button" class="btn btn-soft btn-sm btn-icon" id="hud-tts-btn" title="${escapeHtml(s.profile.ttsOn ? t('ttsOn') : t('ttsOff'))}" aria-label="${escapeHtml(s.profile.ttsOn ? t('ttsOn') : t('ttsOff'))}">
+      <button type="button" class="btn btn-soft btn-sm btn-icon" id="hud-tts-btn" title="${escapeHtml(s.profile.ttsOn ? t('ttsOn') : t('ttsOff'))}">
         ${s.profile.ttsOn ? '🗣️' : '🤫'}
       </button>
       ${
         s.profile.onboarded
-          ? `<button type="button" class="btn btn-soft btn-sm" id="hud-parent-btn">🔐 ${escapeHtml(t('parentBtn'))}</button>`
+          ? `<button type="button" class="btn btn-soft btn-sm" id="hud-parent-btn">📈 ${escapeHtml(t('parentBtn'))}</button>`
           : ''
       }
     </div>
   `;
 
-  hud.querySelector('#hud-home-btn')?.addEventListener('click', () => {
+  hud.querySelector('#hud-brand-btn')?.addEventListener('click', () => {
     playSfx('pop');
     resetParentGate();
-    navigate('map');
+    if (s.profile.onboarded) navigate('map');
   });
 
-  hud.querySelector('#hud-pet-btn')?.addEventListener('click', () => {
-    playSfx('pop');
-    navigate('brain');
+  hud.querySelectorAll('[data-nav]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playSfx('pop');
+      resetParentGate();
+      navigate(btn.getAttribute('data-nav'));
+    });
   });
 
   hud.querySelectorAll('[data-lang-mode]').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      const m = btn.getAttribute('data-lang-mode');
       playSfx('pop');
-      notifyWorkshopLanguageChange(m);
-      await changeLanguageMode(m);
+      await changeLanguageMode(btn.getAttribute('data-lang-mode'));
     });
   });
 
@@ -101,17 +104,14 @@ function renderHud(s) {
     await toggleMusic();
     playSfx('pop');
   });
-
   hud.querySelector('#hud-sound-btn').addEventListener('click', async () => {
     await toggleSound();
     playSfx('pop');
   });
-
   hud.querySelector('#hud-tts-btn').addEventListener('click', async () => {
     await toggleTts();
     playSfx('pop');
   });
-
   hud.querySelector('#hud-parent-btn')?.addEventListener('click', () => {
     playSfx('pop');
     navigate('parent');
@@ -127,21 +127,21 @@ function renderOnboarding(rootEl) {
 
   const draw = () => {
     wrap.innerHTML = `
-      <div style="font-size:2.2rem;margin-bottom:6px;">🏡✨</div>
-      <h1 style="font-size:1.8rem;margin-bottom:8px;">${escapeHtml(t('onboardTitle'))}</h1>
-      <p style="color:var(--ink-muted);max-width:620px;margin:0 auto;">${escapeHtml(t('onboardLead'))}</p>
+      <div style="font-size:2.4rem;margin-bottom:6px;">🧮 🧩 🔬 🎨</div>
+      <h1 style="font-size:1.85rem;margin-bottom:8px;">${escapeHtml(t('onboardTitle'))}</h1>
+      <p style="color:var(--ink-muted);max-width:600px;margin:0 auto;">${escapeHtml(t('onboardLead'))}</p>
 
       <div class="pet-choice-grid">
         <button type="button" class="pet-card ${chosenPet === 'lumi' ? 'selected' : ''}" data-pick-pet="lumi">
           <img src="./assets/images/lumi-fox.png" alt="Lumi" />
-          <h3 style="margin-bottom:6px;">${escapeHtml(t('petLumiName'))}</h3>
-          <p style="font-size:0.9rem;color:var(--ink-muted);margin:0;">${escapeHtml(t('petLumiDesc'))}</p>
+          <h3 style="margin-bottom:4px;">${escapeHtml(t('petLumiName'))}</h3>
+          <p style="font-size:0.88rem;color:var(--ink-muted);margin:0;">${escapeHtml(t('petLumiDesc'))}</p>
         </button>
 
         <button type="button" class="pet-card ${chosenPet === 'mochi' ? 'selected' : ''}" data-pick-pet="mochi">
           <img src="./assets/images/mochi-cat.png" alt="Mochi" />
-          <h3 style="margin-bottom:6px;">${escapeHtml(t('petMochiName'))}</h3>
-          <p style="font-size:0.9rem;color:var(--ink-muted);margin:0;">${escapeHtml(t('petMochiDesc'))}</p>
+          <h3 style="margin-bottom:4px;">${escapeHtml(t('petMochiName'))}</h3>
+          <p style="font-size:0.88rem;color:var(--ink-muted);margin:0;">${escapeHtml(t('petMochiDesc'))}</p>
         </button>
       </div>
 
@@ -150,7 +150,7 @@ function renderOnboarding(rootEl) {
         <input id="onboard-nick" class="storybook-input" placeholder="${escapeHtml(t('nicknamePlaceholder'))}" maxlength="24" />
       </div>
 
-      <button type="button" class="btn btn-primary" id="onboard-go-btn" style="font-size:1.12rem;padding:12px 30px;">
+      <button type="button" class="btn btn-primary" id="onboard-go-btn" style="font-size:1.1rem;padding:12px 32px;">
         🚀 ${escapeHtml(t('startAdventureBtn'))}
       </button>
     `;
@@ -165,8 +165,7 @@ function renderOnboarding(rootEl) {
 
     wrap.querySelector('#onboard-go-btn').addEventListener('click', async () => {
       playSfx('unlock');
-      const nick = wrap.querySelector('#onboard-nick').value;
-      await completeOnboarding({ petId: chosenPet, nickname: nick });
+      await completeOnboarding({ petId: chosenPet, nickname: wrap.querySelector('#onboard-nick').value });
     });
   };
 
@@ -194,58 +193,42 @@ function renderApp(s, reason = 'full') {
   if (!s.ready) return;
   const { hudMount, mainMount } = ensureShellMounts();
 
-  hudMount.innerHTML = '';
-  hudMount.appendChild(renderHud(s));
-
-  if (reason === 'hud' && s.activeView === 'workshop' && mainMount.childElementCount > 0) {
-    return;
+  // Hide top navbar inside active lesson runner for focused Duolingo immersion
+  if (s.activeView === 'lesson') {
+    hudMount.innerHTML = '';
+  } else {
+    hudMount.innerHTML = '';
+    hudMount.appendChild(renderHud(s));
   }
 
+  if (reason === 'hud' && mainMount.childElementCount > 0) return;
+
   mainMount.innerHTML = '';
-  if (s.activeView === 'onboarding') renderOnboarding(mainMount);
-  else if (s.activeView === 'map') renderTownMap(mainMount);
-  else if (s.activeView === 'workshop') renderWorkshopView(mainMount, s.activeWorkshopId, s.activeMissionId);
-  else if (s.activeView === 'brain') renderAIBrainView(mainMount);
-  else if (s.activeView === 'shop') renderTownShopView(mainMount);
-  else if (s.activeView === 'curiosity') renderCuriosityBook(mainMount);
-  else if (s.activeView === 'parent') renderParentCorner(mainMount);
+  if (s.activeView === 'onboarding') {
+    renderOnboarding(mainMount);
+  } else if (s.activeView === 'map') {
+    renderPathMapView(mainMount);
+  } else if (s.activeView === 'lessons') {
+    renderLessonsBrowserView(mainMount);
+  } else if (s.activeView === 'diary') {
+    renderDiaryView(mainMount);
+  } else if (s.activeView === 'casa') {
+    renderCasaView(mainMount);
+  } else if (s.activeView === 'lesson') {
+    renderLessonPlayer(mainMount, s.activeLessonId);
+  } else if (s.activeView === 'parent') {
+    renderParentCorner(mainMount);
+  } else {
+    renderPathMapView(mainMount);
+  }
 }
 
-function startEyeRestTimer() {
-  setInterval(() => {
-    const s = getState();
-    if (!s.ready || !s.profile?.onboarded) return;
-    const mins = s.profile.parentSettings?.breakMinutes ?? 18;
-    if (mins <= 0) return;
-
-    const elapsedMs = Date.now() - Math.max(s.sessionStartMs, s.breakShownAtMs || 0);
-    if (elapsedMs >= mins * 60 * 1000) {
-      s.breakShownAtMs = Date.now();
-      const modalRoot = document.getElementById('modal-root');
-      if (!modalRoot || modalRoot.innerHTML.trim() !== '') return;
-      playSfx('sparkle');
-      modalRoot.innerHTML = `
-        <div class="modal-backdrop">
-          <div class="modal-card" style="text-align:center;">
-            <div style="font-size:3rem;margin-bottom:8px;">🌿👀</div>
-            <h2>${escapeHtml(t('breakTitle'))}</h2>
-            <p style="color:var(--ink-muted);margin:10px 0 18px;">
-              ${escapeHtml(t('breakBody', { pet: getPetName(), mins }))}
-            </p>
-            <button type="button" class="btn btn-primary" id="break-ok-btn">${escapeHtml(t('breakContinueBtn'))}</button>
-          </div>
-        </div>
-      `;
-      modalRoot.querySelector('#break-ok-btn').addEventListener('click', () => {
-        modalRoot.innerHTML = '';
-        playSfx('pop');
-      });
-    }
-  }, 30000);
-}
-
-subscribe(renderApp);
 initBgmUnlockHook();
-loadAppState(BUILTIN_MISSION_CATALOG).then(() => {
-  startEyeRestTimer();
+subscribe(renderApp);
+loadAppState().catch((err) => {
+  console.error('Failed to boot Borgo Magico v2:', err);
+  appEl.innerHTML = `<div class="boot-splash"><p>Errore di caricamento: ${escapeHtml(err.message)}</p></div>`;
 });
+
+// Keep helper exported if needed by debug checks
+export { getPetName };

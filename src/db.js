@@ -1,7 +1,7 @@
 import { createInitialSkillAtoms } from './adaptive.js';
 
 const DB_NAME = 'BorgoMagicoLearningDB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export const STORES = [
   'learner_profile',
@@ -10,7 +10,9 @@ export const STORES = [
   'error_diagnoses',
   'ai_lab_experiments',
   'daily_courses',
-  'curriculum_packs'
+  'curriculum_packs',
+  'creations',
+  'sessions'
 ];
 
 export function createDefaultProfile() {
@@ -27,8 +29,29 @@ export function createDefaultProfile() {
     musicVolume: 0.55,
     musicTrack: 'acnh',
     musicTrackUserChosen: false,
+    grade4Unlocked: false,
+    moodToday: null, // 'curiosa' | 'calma' | 'stanca'
+    moodDateKey: '',
+    streak: {
+      currentDays: 0,
+      bestDays: 0,
+      activeDates: []
+    },
+    claimedChests: [],
+    reviewQueue: [],
+    lessonStars: {}, // { lessonId: 0..2 }
+    completedLessons: [],
+    completedMissions: [],
+    dailyQuests: {
+      dateKey: '',
+      lessonsDone: 0,
+      creationsDone: 0,
+      independentDone: 0,
+      claimed: false
+    },
     economy: {
-      acorns: 30,
+      coins: 40,
+      acorns: 40,
       totalStars: 0,
       unlockedDecor: ['lantern'],
       placedDecor: ['lantern'],
@@ -58,29 +81,22 @@ export function createDefaultProfile() {
       sessionsCount: 1
     },
     curiosity: {
-      unlockedCards: ['ai-what-is', 'array-multiply'],
+      unlockedCards: ['ai-what-is', 'array-multiply', 'water-cycle-card', 'color-wheel-card'],
       readCards: []
     },
     parentSettings: {
       focusWorkshops: [],
-      breakMinutes: 18
+      focusSubjects: [],
+      breakMinutes: 20
     },
-    completedMissions: [],
     updatedAt: now
   };
 }
 
 class MemoryStoreAdapter {
   constructor() {
-    this.tables = {
-      learner_profile: new Map(),
-      skill_atoms: new Map(),
-      learning_events: new Map(),
-      error_diagnoses: new Map(),
-      ai_lab_experiments: new Map(),
-      daily_courses: new Map(),
-      curriculum_packs: new Map()
-    };
+    this.tables = {};
+    for (const s of STORES) this.tables[s] = new Map();
   }
 
   getKeyPath(store) {
@@ -92,6 +108,8 @@ class MemoryStoreAdapter {
       case 'ai_lab_experiments': return 'expId';
       case 'daily_courses': return 'dateKey';
       case 'curriculum_packs': return 'packId';
+      case 'creations': return 'creationId';
+      case 'sessions': return 'sessionId';
       default: return 'id';
     }
   }
@@ -200,10 +218,45 @@ function openBrowserIDB() {
       if (!db.objectStoreNames.contains('curriculum_packs')) {
         db.createObjectStore('curriculum_packs', { keyPath: 'packId' });
       }
+      if (!db.objectStoreNames.contains('creations')) {
+        const s = db.createObjectStore('creations', { keyPath: 'creationId' });
+        s.createIndex('timestamp', 'timestamp', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('sessions')) {
+        const s = db.createObjectStore('sessions', { keyPath: 'sessionId' });
+        s.createIndex('startedAt', 'startedAt', { unique: false });
+      }
     };
     req.onsuccess = () => resolve(new IndexedDBAdapter(req.result));
     req.onerror = () => reject(req.error);
   });
+}
+
+function hydrateProfile(raw) {
+  const def = createDefaultProfile();
+  if (!raw || typeof raw !== 'object') return def;
+  const merged = {
+    ...def,
+    ...raw,
+    streak: { ...def.streak, ...(raw.streak || {}) },
+    dailyQuests: { ...def.dailyQuests, ...(raw.dailyQuests || {}) },
+    economy: { ...def.economy, ...(raw.economy || {}) },
+    aiBrain: { ...def.aiBrain, ...(raw.aiBrain || {}) },
+    styleWeights: { ...def.styleWeights, ...(raw.styleWeights || {}) },
+    bilingualStats: { ...def.bilingualStats, ...(raw.bilingualStats || {}) },
+    flowStats: { ...def.flowStats, ...(raw.flowStats || {}) },
+    curiosity: { ...def.curiosity, ...(raw.curiosity || {}) },
+    parentSettings: { ...def.parentSettings, ...(raw.parentSettings || {}) }
+  };
+  if (merged.economy.coins === undefined) {
+    merged.economy.coins = merged.economy.acorns ?? 40;
+  }
+  merged.economy.acorns = merged.economy.coins;
+  if (!Array.isArray(merged.completedLessons)) merged.completedLessons = [];
+  if (!Array.isArray(merged.reviewQueue)) merged.reviewQueue = [];
+  if (!Array.isArray(merged.claimedChests)) merged.claimedChests = [];
+  if (!merged.lessonStars || typeof merged.lessonStars !== 'object') merged.lessonStars = {};
+  return merged;
 }
 
 export function createDatabaseClient({ forceMemory = false } = {}) {
@@ -226,6 +279,9 @@ export function createDatabaseClient({ forceMemory = false } = {}) {
     if (!profile) {
       profile = createDefaultProfile();
       await adapter.put('learner_profile', profile);
+    } else {
+      const hydrated = hydrateProfile(profile);
+      await adapter.put('learner_profile', hydrated);
     }
 
     const existingAtoms = await adapter.getAll('skill_atoms');
@@ -248,7 +304,7 @@ export function createDatabaseClient({ forceMemory = false } = {}) {
   async function getProfile() {
     const adapter = await getAdapter();
     const p = await adapter.get('learner_profile', 'primary');
-    if (p) return p;
+    if (p) return hydrateProfile(p);
     const def = createDefaultProfile();
     await adapter.put('learner_profile', def);
     return def;
@@ -256,7 +312,7 @@ export function createDatabaseClient({ forceMemory = false } = {}) {
 
   async function saveProfile(profile) {
     const adapter = await getAdapter();
-    const next = { ...profile, id: 'primary', updatedAt: new Date().toISOString() };
+    const next = hydrateProfile({ ...profile, id: 'primary', updatedAt: new Date().toISOString() });
     return adapter.put('learner_profile', next);
   }
 
@@ -284,7 +340,7 @@ export function createDatabaseClient({ forceMemory = false } = {}) {
     return adapter.put('learning_events', record);
   }
 
-  async function getRecentEvents(limit = 100) {
+  async function getRecentEvents(limit = 300) {
     const adapter = await getAdapter();
     const all = await adapter.getAll('learning_events');
     all.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
@@ -354,6 +410,64 @@ export function createDatabaseClient({ forceMemory = false } = {}) {
     return all;
   }
 
+  async function saveCreation(creation) {
+    const adapter = await getAdapter();
+    const record = {
+      ...creation,
+      creationId: creation.creationId || `art_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      timestamp: creation.timestamp || new Date().toISOString(),
+      synced: creation.synced === true ? 1 : 0
+    };
+    return adapter.put('creations', record);
+  }
+
+  async function getAllCreations() {
+    const adapter = await getAdapter();
+    const all = await adapter.getAll('creations');
+    all.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+    return all;
+  }
+
+  async function markCreationsSynced(ids = []) {
+    const adapter = await getAdapter();
+    const idSet = new Set(ids);
+    const all = await adapter.getAll('creations');
+    for (const c of all) {
+      if (idSet.has(c.creationId) && !c.synced) {
+        await adapter.put('creations', { ...c, synced: 1 });
+      }
+    }
+  }
+
+  async function saveSession(session) {
+    const adapter = await getAdapter();
+    const record = {
+      ...session,
+      sessionId: session.sessionId || `sess_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      startedAt: session.startedAt || new Date().toISOString(),
+      synced: session.synced === true ? 1 : 0
+    };
+    return adapter.put('sessions', record);
+  }
+
+  async function getAllSessions() {
+    const adapter = await getAdapter();
+    const all = await adapter.getAll('sessions');
+    all.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+    return all;
+  }
+
+  async function markSessionsSynced(ids = []) {
+    const adapter = await getAdapter();
+    const idSet = new Set(ids);
+    const all = await adapter.getAll('sessions');
+    for (const s of all) {
+      if (idSet.has(s.sessionId) && !s.synced) {
+        await adapter.put('sessions', { ...s, synced: 1 });
+      }
+    }
+  }
+
   async function getDailyCourse(dateKey) {
     const adapter = await getAdapter();
     return adapter.get('daily_courses', dateKey);
@@ -380,6 +494,7 @@ export function createDatabaseClient({ forceMemory = false } = {}) {
   }
 
   async function exportFullSnapshot() {
+    const adapter = await getAdapter();
     const [
       learner_profile,
       skill_atoms,
@@ -387,19 +502,23 @@ export function createDatabaseClient({ forceMemory = false } = {}) {
       error_diagnoses,
       ai_lab_experiments,
       daily_courses,
-      curriculum_packs
+      curriculum_packs,
+      creations,
+      sessions
     ] = await Promise.all([
       getProfile(),
       getAllSkillAtoms(),
-      getRecentEvents(500),
+      getRecentEvents(1000),
       getAllErrorDiagnoses(),
       getAILabExperiments(),
-      (await getAdapter()).getAll('daily_courses'),
-      getAllCurriculumPacks()
+      adapter.getAll('daily_courses'),
+      getAllCurriculumPacks(),
+      getAllCreations(),
+      getAllSessions()
     ]);
 
     return {
-      snapshotVersion: 1,
+      snapshotVersion: 2,
       exportedAt: new Date().toISOString(),
       learner_profile,
       skill_atoms,
@@ -407,7 +526,9 @@ export function createDatabaseClient({ forceMemory = false } = {}) {
       error_diagnoses,
       ai_lab_experiments,
       daily_courses,
-      curriculum_packs
+      curriculum_packs,
+      creations,
+      sessions
     };
   }
 
@@ -416,19 +537,14 @@ export function createDatabaseClient({ forceMemory = false } = {}) {
     const adapter = await getAdapter();
     for (const s of STORES) await adapter.clear(s);
 
-    if (snapshot.learner_profile) {
-      await adapter.put('learner_profile', { ...createDefaultProfile(), ...snapshot.learner_profile, id: 'primary' });
-    } else {
-      await adapter.put('learner_profile', createDefaultProfile());
-    }
+    await adapter.put('learner_profile', hydrateProfile(snapshot.learner_profile));
 
     const defaults = createInitialSkillAtoms();
     const importedAtoms = snapshot.skill_atoms || {};
-    const atomEntries = Array.isArray(importedAtoms)
-      ? importedAtoms
-      : Object.values(importedAtoms);
+    const atomEntries = Array.isArray(importedAtoms) ? importedAtoms : Object.values(importedAtoms);
     const seen = new Set();
     for (const a of atomEntries) {
+      if (!defaults[a.atomId]) continue;
       seen.add(a.atomId);
       await adapter.put('skill_atoms', a);
     }
@@ -441,6 +557,8 @@ export function createDatabaseClient({ forceMemory = false } = {}) {
     for (const exp of snapshot.ai_lab_experiments || []) await adapter.put('ai_lab_experiments', exp);
     for (const dc of snapshot.daily_courses || []) await adapter.put('daily_courses', dc);
     for (const pk of snapshot.curriculum_packs || []) await adapter.put('curriculum_packs', pk);
+    for (const cr of snapshot.creations || []) await adapter.put('creations', cr);
+    for (const se of snapshot.sessions || []) await adapter.put('sessions', se);
     return true;
   }
 
@@ -465,6 +583,12 @@ export function createDatabaseClient({ forceMemory = false } = {}) {
     getAllErrorDiagnoses,
     logAILabExperiment,
     getAILabExperiments,
+    saveCreation,
+    getAllCreations,
+    markCreationsSynced,
+    saveSession,
+    getAllSessions,
+    markSessionsSynced,
     getDailyCourse,
     saveDailyCourse,
     getAllCurriculumPacks,
